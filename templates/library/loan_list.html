@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div><h1>{{ title }}</h1><p class="text-muted mb-0">{{ subtitle }}</p></div>
+  {% if show_user %}<a href="{% url 'loan_create' %}" class="btn btn-biblio"><i class="bi bi-plus-lg"></i> Nouvel emprunt</a>{% endif %}
+</div>
+
+<ul class="nav nav-pills tabs-biblio mb-3">
+  {% if show_user %}
+    <li class="nav-item"><a class="nav-link {% if mode == 'all' %}active{% endif %}" href="{% url 'loan_list' %}">Tous les emprunts</a></li>
+    <li class="nav-item"><a class="nav-link {% if mode == 'returns' %}active{% endif %}" href="{% url 'return_list' %}">Retours à enregistrer</a></li>
+    <li class="nav-item"><a class="nav-link {% if mode == 'overdue' %}active{% endif %}" href="{% url 'overdue_list' %}">En retard</a></li>
+  {% else %}
+    <li class="nav-item"><a class="nav-link {% if mode == 'current' %}active{% endif %}" href="{% url 'my_loans' %}">En cours</a></li>
+    <li class="nav-item"><a class="nav-link {% if mode == 'history' %}active{% endif %}" href="{% url 'my_history' %}">Historique</a></li>
+    <li class="nav-item"><a class="nav-link {% if mode == 'overdue' %}active{% endif %}" href="{% url 'my_overdue' %}">En retard</a></li>
+  {% endif %}
+</ul>
+
+{% if show_user %}
+<form method="get" class="filter-bar card-soft mb-3">
+  <input type="search" name="q" value="{{ q }}" class="form-control" placeholder="Adhérent ou titre du livre…">
+  {% if mode == 'all' %}
+  <select name="status" class="form-select">
+    <option value="">Tous les statuts</option>
+    <option value="ongoing" {% if status == "ongoing" %}selected{% endif %}>En cours</option>
+    <option value="late" {% if status == "late" %}selected{% endif %}>En retard</option>
+    <option value="returned" {% if status == "returned" %}selected{% endif %}>Retournés</option>
+  </select>
+  {% endif %}
+  <button class="btn btn-biblio">Filtrer</button>
+</form>
+{% endif %}
+
+<div class="card-soft p-3">
+  {% include "partials/_loan_table.html" with loans=page_obj %}
+</div>
+{% include "partials/_pagination.html" %}
+{% endblock %}

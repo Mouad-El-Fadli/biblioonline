@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Tableau de bord{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div><h1>Bonjour {{ user.first_name|default:user.username }}</h1>
+  <p class="text-muted mb-0">{% if next_due %}Prochain retour : <strong>{{ next_due.book.title }}</strong> avant le {{ next_due.due_date|date:"d/m/Y" }}.{% else %}Vous n'avez aucun emprunt en cours.{% endif %}</p></div>
+  <a href="{% url 'catalogue' %}" class="btn btn-biblio">Parcourir le catalogue</a>
+</div>
+{% include "partials/_stat_cards.html" %}
+
+<div class="card-soft p-3 mb-4">
+  <div class="d-flex justify-content-between align-items-center px-2 pt-2"><h2 class="h5">Mes emprunts en cours</h2><a href="{% url 'my_history' %}" class="small text-forest">Historique</a></div>
+  {% include "partials/_loan_table.html" with loans=active_loans show_user=False can_return=False %}
+</div>
+
+<div class="page-header"><h2>Nouveautés</h2></div>
+<div class="row g-3">
+  {% for book in recent_books %}<div class="col-6 col-lg-3">{% include "partials/_book_card.html" %}</div>{% endfor %}
+</div>
+{% endblock %}

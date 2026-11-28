@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Catalogue{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div><h1>Catalogue</h1><p class="text-muted mb-0">{{ page_obj.paginator.count }} ressource{{ page_obj.paginator.count|pluralize }}</p></div>
+  {% if is_librarian %}<a href="{% url 'book_create' %}" class="btn btn-biblio"><i class="bi bi-plus-lg"></i> Ajouter un livre</a>{% endif %}
+</div>
+<form method="get" class="filter-bar card-soft mb-4">
+  <input type="search" name="q" value="{{ q }}" class="form-control" placeholder="Titre, auteur, catégorie, ISBN, mot-clé…">
+  <select name="category" class="form-select">
+    <option value="">Toutes les catégories</option>
+    {% for c in categories %}<option value="{{ c.pk }}" {% if selected_category == c.pk|stringformat:"s" %}selected{% endif %}>{{ c.name }}</option>{% endfor %}
+  </select>
+  <select name="type" class="form-select">
+    <option value="">Tous les types</option>
+    {% for value, label in resource_types %}<option value="{{ value }}" {% if selected_type == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+  </select>
+  <select name="availability" class="form-select">
+    <option value="">Disponibilité</option>
+    <option value="available" {% if selected_availability == "available" %}selected{% endif %}>Disponibles</option>
+    <option value="unavailable" {% if selected_availability == "unavailable" %}selected{% endif %}>Empruntés</option>
+  </select>
+  <button class="btn btn-biblio">Filtrer</button>
+</form>
+<div class="row g-3">
+  {% for book in page_obj %}<div class="col-6 col-md-4 col-xl-3">{% include "partials/_book_card.html" %}</div>
+  {% empty %}<div class="empty-state"><i class="bi bi-search"></i><p>Aucun livre ne correspond à votre recherche.</p></div>{% endfor %}
+</div>
+{% include "partials/_pagination.html" %}
+{% endblock %}

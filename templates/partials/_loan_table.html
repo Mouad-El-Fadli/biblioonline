@@ -1,0 +1,34 @@
+<div class="table-responsive">
+  <table class="table table-biblio align-middle mb-0">
+    <thead>
+      <tr>
+        <th>Livre</th>{% if show_user %}<th>Adhérent</th>{% endif %}
+        <th>Emprunté le</th><th>Échéance</th><th>Retour</th><th>Statut</th>{% if can_return %}<th></th>{% endif %}
+      </tr>
+    </thead>
+    <tbody>
+      {% for loan in loans %}
+      <tr>
+        <td><a href="{% url 'book_detail' loan.book.pk %}" class="fw-semibold text-decoration-none text-forest">{{ loan.book.title }}</a></td>
+        {% if show_user %}<td>{{ loan.user.get_full_name|default:loan.user.username }}</td>{% endif %}
+        <td>{{ loan.borrow_date|date:"d/m/Y" }}</td>
+        <td>{{ loan.due_date|date:"d/m/Y" }}</td>
+        <td>{{ loan.return_date|date:"d/m/Y"|default:"—" }}</td>
+        <td><span class="badge {{ loan.badge_class }}">{{ loan.status_label }}</span>{% if loan.days_late %} <small class="text-danger">+{{ loan.days_late }} j</small>{% endif %}</td>
+        {% if can_return %}
+        <td class="text-end">
+          {% if not loan.return_date %}
+          <form method="post" action="{% url 'loan_return' loan.pk %}">{% csrf_token %}
+            <input type="hidden" name="next" value="{{ request.get_full_path }}">
+            <button class="btn btn-sm btn-outline-biblio">Enregistrer le retour</button>
+          </form>
+          {% endif %}
+        </td>
+        {% endif %}
+      </tr>
+      {% empty %}
+      <tr><td colspan="7" class="text-center text-muted py-4">Aucun emprunt.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>

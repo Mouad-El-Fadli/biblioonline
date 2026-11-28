@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Importer des livres{% endblock %}
+{% block content %}
+{% static 'images/cover-placeholder.svg' as placeholder %}
+<div class="page-header">
+  <div><h1>Importer des livres</h1><p class="text-muted mb-0">Recherchez sur Google Books ou Open Library, puis importez dans votre catalogue.</p></div>
+</div>
+<form method="get" class="card-soft p-3 mb-4">
+  <div class="row g-2 align-items-end">
+    <div class="col-lg-5"><label class="form-label">{{ form.query.label }}</label>{{ form.query }}</div>
+    <div class="col-6 col-lg-2"><label class="form-label">{{ form.search_type.label }}</label>{{ form.search_type }}</div>
+    <div class="col-6 col-lg-3"><label class="form-label">{{ form.source.label }}</label>{{ form.source }}</div>
+    <div class="col-lg-2"><button class="btn btn-biblio w-100"><i class="bi bi-search"></i> Rechercher</button></div>
+  </div>
+  {% for error in form.query.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+</form>
+
+{% for note in notes %}<div class="alert alert-info">{{ note }}</div>{% endfor %}
+
+<div class="row g-3">
+  {% for result in results %}
+  <div class="col-12 col-md-6 col-xl-4">
+    <div class="card-soft import-card h-100">
+      <img src="{{ result.cover_url|default:placeholder }}" alt="" class="import-cover"
+           onerror="this.onerror=null;this.src='{% static 'images/cover-placeholder.svg' %}'">
+      <div class="import-body">
+        <span class="badge badge-returned mb-1">{{ result.source }}</span>
+        <h3 class="book-title">{{ result.title }}</h3>
+        <p class="book-author">{{ result.authors|join:", "|default:"Auteur inconnu" }}</p>
+        <p class="small text-muted mb-2">
+          {% if result.publisher %}{{ result.publisher }} · {% endif %}{{ result.publication_date|slice:":4" }}
+          {% if result.isbn %}<br>ISBN {{ result.isbn }}{% endif %}
+        </p>
+        <a href="{% url 'import_preview' result.index %}" class="btn btn-sm btn-biblio mt-auto">Sélectionner</a>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

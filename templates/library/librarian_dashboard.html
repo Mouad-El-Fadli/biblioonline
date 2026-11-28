@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Tableau de bord{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div><h1>Tableau de bord</h1><p class="text-muted mb-0">Bonjour {{ user.first_name|default:user.username }}, voici l'état de la bibliothèque.</p></div>
+  <a href="{% url 'loan_create' %}" class="btn btn-biblio"><i class="bi bi-plus-lg"></i> Nouvel emprunt</a>
+</div>
+{% include "partials/_stat_cards.html" %}
+
+<div class="page-header"><h2>Ressources récentes</h2><a href="{% url 'catalogue' %}" class="text-forest">Voir le catalogue →</a></div>
+<div class="row g-3 mb-4">
+  {% for book in recent_books %}<div class="col-6 col-lg-3">{% include "partials/_book_card.html" %}</div>
+  {% empty %}<p class="text-muted">Aucun livre pour le moment.</p>{% endfor %}
+</div>
+
+<div class="row g-4">
+  <div class="col-xl-6">
+    <div class="card-soft p-3 h-100">
+      <div class="d-flex justify-content-between align-items-center px-2 pt-2"><h2 class="h5">Emprunts en retard</h2><a href="{% url 'overdue_list' %}" class="small text-forest">Tout voir</a></div>
+      {% include "partials/_loan_table.html" with loans=overdue_loans show_user=True can_return=True %}
+    </div>
+  </div>
+  <div class="col-xl-6">
+    <div class="card-soft p-3 h-100">
+      <div class="d-flex justify-content-between align-items-center px-2 pt-2"><h2 class="h5">Derniers emprunts</h2><a href="{% url 'loan_list' %}" class="small text-forest">Tout voir</a></div>
+      {% include "partials/_loan_table.html" with loans=recent_loans show_user=True can_return=False %}
+    </div>
+  </div>
+</div>
+{% endblock %}

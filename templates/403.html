@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Accès refusé{% endblock %}
+{% block content %}
+<div class="empty-state">
+  <i class="bi bi-lock"></i>
+  <h1>Accès refusé</h1>
+  <p>Cette page est réservée aux bibliothécaires.</p>
+  <a href="{% url 'home' %}" class="btn btn-biblio">Retour à l'accueil</a>
+</div>
+{% endblock %}

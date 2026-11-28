@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Auteurs{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div><h1>Auteurs</h1><p class="text-muted mb-0">Les auteurs des ouvrages du catalogue.</p></div>
+  <a href="{% url 'author_create' %}" class="btn btn-biblio"><i class="bi bi-plus-lg"></i> Ajouter</a>
+</div>
+<form method="get" class="filter-bar card-soft mb-3">
+  <input type="search" name="q" value="{{ request.GET.q }}" class="form-control" placeholder="Rechercher un auteur…">
+  <button class="btn btn-biblio">Rechercher</button>
+</form>
+<div class="card-soft p-2"><div class="table-responsive">
+  <table class="table table-biblio align-middle mb-0">
+    <thead><tr><th>Nom</th><th>Livres</th><th>Biographie</th><th></th></tr></thead>
+    <tbody>
+    {% for author in authors %}
+      <tr>
+        <td class="fw-semibold">{{ author.full_name }}</td><td>{{ author.book_count }}</td>
+        <td class="text-muted">{{ author.biography|truncatechars:80|default:"—" }}</td>
+        <td class="text-end text-nowrap">
+          <a href="{% url 'author_update' author.pk %}" class="btn btn-sm btn-outline-biblio"><i class="bi bi-pencil"></i></a>
+          <a href="{% url 'author_delete' author.pk %}" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></a>
+        </td>
+      </tr>
+    {% empty %}<tr><td colspan="4" class="text-center text-muted py-4">Aucun auteur.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div></div>
+{% include "partials/_pagination.html" %}
+{% endblock %}

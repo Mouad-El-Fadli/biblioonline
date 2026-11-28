@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}{{ reader.username }}{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div><h1>{{ reader.get_full_name|default:reader.username }}</h1><p class="text-muted mb-0">{{ reader.username }} · {{ reader.email|default:"pas d'e-mail" }}</p></div>
+  <a href="{% url 'reader_update' reader.pk %}" class="btn btn-outline-biblio">Modifier</a>
+</div>
+<div class="card-soft p-3">
+  <h2 class="h5 px-2 pt-2">Emprunts</h2>
+  {% include "partials/_loan_table.html" with loans=loans show_user=False can_return=True %}
+</div>
+{% endblock %}

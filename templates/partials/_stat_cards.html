@@ -1,0 +1,10 @@
+<div class="row g-3 mb-4">
+  {% for stat in stats %}
+  <div class="col-6 col-lg">
+    <div class="card-soft stat-card {% if stat.alert and stat.value %}stat-alert{% endif %}">
+      <div class="stat-icon"><i class="bi {{ stat.icon }}"></i></div>
+      <div><div class="stat-value">{{ stat.value }}</div><div class="stat-label">{{ stat.label }}</div></div>
+    </div>
+  </div>
+  {% endfor %}
+</div>

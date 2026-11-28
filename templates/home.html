@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Accueil{% endblock %}
+{% block content %}
+<section class="hero card-soft">
+  <div>
+    <p class="eyebrow">Bibliothèque numérique</p>
+    <h1>Bienvenue sur BIBLIO</h1>
+    <p class="lead">Parcourez le catalogue, suivez vos emprunts et retrouvez toutes les ressources de la bibliothèque au même endroit.</p>
+    <div class="d-flex flex-wrap gap-2">
+      <a href="{% url 'catalogue' %}" class="btn btn-biblio btn-lg">Explorer le catalogue</a>
+      {% if not user.is_authenticated %}<a href="{% url 'register' %}" class="btn btn-outline-biblio btn-lg">Créer un compte</a>{% endif %}
+    </div>
+  </div>
+  <div class="hero-stats">
+    <div><strong>{{ total_books }}</strong><span>Ressources</span></div>
+    <div><strong>{{ total_authors }}</strong><span>Auteurs</span></div>
+    <div><strong>{{ total_categories }}</strong><span>Catégories</span></div>
+  </div>
+</section>
+
+<div class="page-header mt-4"><h2>Derniers ajouts</h2><a href="{% url 'catalogue' %}" class="text-forest">Tout voir →</a></div>
+<div class="row g-3">
+  {% for book in recent_books %}<div class="col-6 col-md-3">{% include "partials/_book_card.html" %}</div>
+  {% empty %}<p class="text-muted">Le catalogue est vide pour le moment.</p>{% endfor %}
+</div>
+{% endblock %}

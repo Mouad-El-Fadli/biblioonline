@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}{{ book.title }}{% endblock %}
+{% block content %}
+<a href="{% url 'catalogue' %}" class="text-forest text-decoration-none">← Retour au catalogue</a>
+<div class="card-soft p-4 mt-3">
+  <div class="row g-4">
+    <div class="col-md-4 col-lg-3"><img src="{{ book.cover_src }}" alt="Couverture de {{ book.title }}" class="detail-cover"></div>
+    <div class="col-md-8 col-lg-9">
+      <span class="badge {% if book.is_available %}badge-available{% else %}badge-borrowed{% endif %}">{% if book.is_available %}Disponible{% else %}Emprunté{% endif %}</span>
+      <h1 class="mt-2">{{ book.title }}</h1>
+      <p class="lead mb-3">{{ book.author_names|default:"Auteur inconnu" }}</p>
+      <dl class="row detail-list">
+        <dt class="col-sm-4">Catégorie</dt><dd class="col-sm-8">{{ book.category.name|default:"—" }}</dd>
+        <dt class="col-sm-4">Type</dt><dd class="col-sm-8">{{ book.get_resource_type_display }}</dd>
+        <dt class="col-sm-4">ISBN</dt><dd class="col-sm-8">{{ book.isbn|default:"—" }}</dd>
+        <dt class="col-sm-4">Éditeur</dt><dd class="col-sm-8">{{ book.publisher|default:"—" }}</dd>
+        <dt class="col-sm-4">Publication</dt><dd class="col-sm-8">{{ book.publication_date|date:"d/m/Y"|default:"—" }}</dd>
+        <dt class="col-sm-4">Exemplaires</dt><dd class="col-sm-8">{{ book.available_quantity }} disponible{{ book.available_quantity|pluralize }} sur {{ book.quantity }}</dd>
+      </dl>
+      {% if book.description %}<p>{{ book.description|linebreaksbr }}</p>{% endif %}
+      <div class="d-flex flex-wrap gap-2">
+        {% if book.preview_link %}<a href="{{ book.preview_link }}" target="_blank" rel="noopener" class="btn btn-outline-biblio"><i class="bi bi-box-arrow-up-right"></i> Aperçu</a>{% endif %}
+
+        {% if user.is_authenticated and not is_librarian %}
+          {% if my_active_loan %}
+            <span class="badge badge-ongoing align-self-center">Déjà emprunté : retour avant le {{ my_active_loan.due_date|date:"d/m/Y" }}</span>
+          {% elif book.is_available %}
+            <form method="post" action="{% url 'borrow' book.pk %}">{% csrf_token %}
+              <button class="btn btn-biblio"><i class="bi bi-bookmark-plus"></i> Emprunter ce livre (14 jours)</button>
+            </form>
+          {% else %}
+            <span class="badge badge-borrowed align-self-center">Indisponible pour le moment</span>
+          {% endif %}
+        {% elif not user.is_authenticated %}
+          <a href="{% url 'login' %}?next={{ request.path }}" class="btn btn-biblio">Connectez-vous pour emprunter</a>
+        {% endif %}
+
+        {% if is_librarian %}
+          {% if book.is_available %}<a href="{% url 'loan_create' %}?book={{ book.pk }}" class="btn btn-biblio"><i class="bi bi-arrow-left-right"></i> Enregistrer un emprunt</a>{% endif %}
+          <a href="{% url 'book_update' book.pk %}" class="btn btn-outline-biblio"><i class="bi bi-pencil"></i> Modifier</a>
+          <a href="{% url 'book_delete' book.pk %}" class="btn btn-outline-danger"><i class="bi bi-trash"></i> Supprimer</a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+{% if is_librarian and active_loans %}
+<div class="card-soft p-3 mt-4">
+  <h2 class="h5 px-2 pt-2">Emprunts en cours de ce livre</h2>
+  {% include "partials/_loan_table.html" with loans=active_loans show_user=True can_return=True %}
+</div>
+{% endif %}
+{% endblock %}
+
+
