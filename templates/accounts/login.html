@@ -1,15 +1,29 @@
 {% extends "base.html" %}
 {% block title %}Connexion{% endblock %}
+{% block body_class %}auth-page{% endblock %}
 {% block content %}
-<div class="auth-wrap">
-  <div class="card-soft auth-card">
-    <div class="text-center mb-4"><i class="bi bi-book-half auth-logo"></i><h1 class="h3">Connexion</h1><p class="text-muted">Accédez à votre espace BIBLIO.</p></div>
-    <form method="post" novalidate>{% csrf_token %}
-      {% include "partials/_form_fields.html" %}
-      <input type="hidden" name="next" value="{{ next }}">
-      <button class="btn btn-biblio w-100">Se connecter</button>
-    </form>
-    <p class="text-center mt-3 mb-0 small">Pas encore de compte ? <a href="{% url 'register' %}">Inscrivez-vous</a></p>
+<div class="auth-layout">
+  <section class="auth-story">
+    <a href="{% url 'home' %}" class="auth-brand"><i class="bi bi-book-half"></i> BIBLIO</a>
+    <div class="auth-story-copy">
+      <p class="eyebrow">Bibliothèque numérique</p>
+      <h1>Un monde de lectures vous attend.</h1>
+      <p>Retrouvez vos livres préférés, suivez vos emprunts et découvrez de nouvelles histoires.</p>
+    </div>
+    <div class="auth-story-mark"><i class="bi bi-book-half"></i><span>Lire, découvrir, partager.</span></div>
+  </section>
+  <section class="auth-main">
+    <a href="{% url 'home' %}" class="auth-back"><i class="bi bi-arrow-left"></i> Accueil</a>
+    <div class="card-soft auth-card">
+      <div class="mb-4"><p class="eyebrow">Bienvenue</p><h2>Connexion</h2><p class="text-muted mb-0">Accédez à votre espace BIBLIO.</p></div>
+      <form method="post" novalidate>{% csrf_token %}
+        {% include "partials/_form_fields.html" %}
+        <input type="hidden" name="next" value="{{ next }}">
+        <button class="btn btn-biblio w-100">Se connecter</button>
+      </form>
+      <p class="mt-4 mb-0 small">Pas encore de compte ? <a href="{% url 'register' %}">Inscrivez-vous</a></p>
+      </div>
+    </section>
   </div>
 </div>
 {% endblock %}

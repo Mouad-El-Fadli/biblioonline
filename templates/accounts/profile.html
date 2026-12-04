@@ -1,23 +1,23 @@
 {% extends "base.html" %}
 {% block title %}Profil{% endblock %}
 {% block content %}
-<div class="page-header"><div><h1>Mon profil</h1><p class="text-muted mb-0">Identifiant : <strong>{{ user.username }}</strong> · {% if is_librarian %}Bibliothécaire{% else %}Lecteur{% endif %}</p></div></div>
+<div class="page-header"><div><h1 data-i18n="profile.title">Mon profil</h1><p class="text-muted mb-0"><span data-i18n="profile.username">Identifiant :</span> <strong>{{ user.username }}</strong> · {% if is_librarian %}Bibliothécaire{% else %}<span data-i18n="role.reader">Lecteur</span>{% endif %}</p></div></div>
 <div class="row g-4">
   <div class="col-lg-8">
     <div class="card-soft p-4">
       <form method="post" novalidate>{% csrf_token %}
         {% include "partials/_form_fields.html" with form=user_form %}
         {% include "partials/_form_fields.html" with form=profile_form %}
-        <button class="btn btn-biblio">Enregistrer</button>
-        <a href="{% url 'password_change' %}" class="btn btn-outline-biblio ms-2">Changer le mot de passe</a>
+        <button class="btn btn-biblio" data-i18n="form.save">Enregistrer</button>
+        <a href="{% url 'password_change' %}" class="btn btn-outline-biblio ms-2" data-i18n="profile.change_password">Changer le mot de passe</a>
       </form>
     </div>
   </div>
   <div class="col-lg-4">
     <div class="card-soft p-4">
-      <h2 class="h5">Mes emprunts</h2>
-      <p class="mb-1">En cours : <strong>{{ active_loans }}</strong></p>
-      <p class="mb-0">Au total : <strong>{{ total_loans }}</strong></p>
+      <h2 class="h5" data-i18n="profile.loans">Mes emprunts</h2>
+      <p class="mb-1"><span data-i18n="profile.active">En cours :</span> <strong>{{ active_loans }}</strong></p>
+      <p class="mb-0"><span data-i18n="profile.total">Au total :</span> <strong>{{ total_loans }}</strong></p>
     </div>
   </div>
 </div>

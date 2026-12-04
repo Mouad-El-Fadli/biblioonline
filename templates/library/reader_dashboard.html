@@ -2,18 +2,18 @@
 {% block title %}Tableau de bord{% endblock %}
 {% block content %}
 <div class="page-header">
-  <div><h1>Bonjour {{ user.first_name|default:user.username }}</h1>
-  <p class="text-muted mb-0">{% if next_due %}Prochain retour : <strong>{{ next_due.book.title }}</strong> avant le {{ next_due.due_date|date:"d/m/Y" }}.{% else %}Vous n'avez aucun emprunt en cours.{% endif %}</p></div>
-  <a href="{% url 'catalogue' %}" class="btn btn-biblio">Parcourir le catalogue</a>
+  <div><h1><span data-i18n="greeting">Bonjour</span> {{ user.first_name|default:user.username }}</h1>
+  <p class="text-muted mb-0">{% if next_due %}<span data-i18n="dashboard.next_return">Prochain retour :</span> <strong>{{ next_due.book.title }}</strong> <span data-i18n="dashboard.before">avant le</span> <time class="localized-date" datetime="{{ next_due.due_date|date:'Y-m-d' }}">{{ next_due.due_date|date:"d/m/Y" }}</time>.{% else %}<span data-i18n="dashboard.no_loans">Vous n'avez aucun emprunt en cours.</span>{% endif %}</p></div>
+  <a href="{% url 'catalogue' %}" class="btn btn-biblio" data-i18n="dashboard.browse">Parcourir le catalogue</a>
 </div>
 {% include "partials/_stat_cards.html" %}
 
 <div class="card-soft p-3 mb-4">
-  <div class="d-flex justify-content-between align-items-center px-2 pt-2"><h2 class="h5">Mes emprunts en cours</h2><a href="{% url 'my_history' %}" class="small text-forest">Historique</a></div>
+  <div class="d-flex justify-content-between align-items-center px-2 pt-2"><h2 class="h5" data-i18n="dashboard.active_loans">Mes emprunts en cours</h2><a href="{% url 'my_history' %}" class="small text-forest" data-i18n="nav.history">Historique</a></div>
   {% include "partials/_loan_table.html" with loans=active_loans show_user=False can_return=False %}
 </div>
 
-<div class="page-header"><h2>Nouveautés</h2></div>
+<div class="page-header"><h2 data-i18n="dashboard.new_arrivals">Nouveautés</h2></div>
 <div class="row g-3">
   {% for book in recent_books %}<div class="col-6 col-lg-3">{% include "partials/_book_card.html" %}</div>{% endfor %}
 </div>

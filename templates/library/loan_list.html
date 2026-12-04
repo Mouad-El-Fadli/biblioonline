@@ -2,7 +2,14 @@
 {% block title %}{{ title }}{% endblock %}
 {% block content %}
 <div class="page-header">
-  <div><h1>{{ title }}</h1><p class="text-muted mb-0">{{ subtitle }}</p></div>
+  <div>
+    {% if show_user %}
+      <h1>{{ title }}</h1><p class="text-muted mb-0">{{ subtitle }}</p>
+    {% else %}
+      <h1>{% if mode == "current" %}<span data-i18n="nav.loans">Mes emprunts</span>{% elif mode == "history" %}<span data-i18n="nav.history">Historique</span>{% else %}<span data-i18n="nav.overdue">Mes retards</span>{% endif %}</h1>
+      <p class="text-muted mb-0">{% if mode == "current" %}<span data-i18n="loans.current_subtitle">Vos livres actuellement empruntés.</span>{% elif mode == "history" %}<span data-i18n="loans.history_subtitle">Tous vos emprunts passés et en cours.</span>{% else %}<span data-i18n="loans.overdue_subtitle">Livres à rapporter au plus vite.</span>{% endif %}</p>
+    {% endif %}
+  </div>
   {% if show_user %}<a href="{% url 'loan_create' %}" class="btn btn-biblio"><i class="bi bi-plus-lg"></i> Nouvel emprunt</a>{% endif %}
 </div>
 
@@ -12,9 +19,9 @@
     <li class="nav-item"><a class="nav-link {% if mode == 'returns' %}active{% endif %}" href="{% url 'return_list' %}">Retours à enregistrer</a></li>
     <li class="nav-item"><a class="nav-link {% if mode == 'overdue' %}active{% endif %}" href="{% url 'overdue_list' %}">En retard</a></li>
   {% else %}
-    <li class="nav-item"><a class="nav-link {% if mode == 'current' %}active{% endif %}" href="{% url 'my_loans' %}">En cours</a></li>
-    <li class="nav-item"><a class="nav-link {% if mode == 'history' %}active{% endif %}" href="{% url 'my_history' %}">Historique</a></li>
-    <li class="nav-item"><a class="nav-link {% if mode == 'overdue' %}active{% endif %}" href="{% url 'my_overdue' %}">En retard</a></li>
+    <li class="nav-item"><a class="nav-link {% if mode == 'current' %}active{% endif %}" href="{% url 'my_loans' %}" data-i18n="loans.tab_current">En cours</a></li>
+    <li class="nav-item"><a class="nav-link {% if mode == 'history' %}active{% endif %}" href="{% url 'my_history' %}" data-i18n="loans.tab_history">Historique</a></li>
+    <li class="nav-item"><a class="nav-link {% if mode == 'overdue' %}active{% endif %}" href="{% url 'my_overdue' %}" data-i18n="loans.tab_overdue">En retard</a></li>
   {% endif %}
 </ul>
 

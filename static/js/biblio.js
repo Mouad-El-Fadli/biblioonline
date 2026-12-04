@@ -1,16 +1,324 @@
-// Menu latéral rétractable sur mobile + fermeture automatique des alertes
+const translations = {
+  en: {
+    "nav.dashboard": "Dashboard",
+    "nav.catalogue": "Catalogue",
+    "nav.loans": "My loans",
+    "nav.history": "History",
+    "nav.overdue": "Overdue",
+    "nav.profile": "Profile",
+    "nav.logout": "Log out",
+    "role.reader": "Reader",
+    "menu.label": "Menu",
+    "search.placeholder": "Search by book, author or ISBN…",
+    "search.label": "Search",
+    "language.label": "Language",
+    greeting: "Hello",
+    "dashboard.next_return": "Next return:",
+    "dashboard.before": "due",
+    "dashboard.no_loans": "You have no active loans.",
+    "dashboard.browse": "Browse catalogue",
+    "dashboard.active_loans": "My active loans",
+    "dashboard.new_arrivals": "New arrivals",
+    "stats.active_loans": "Active loans",
+    "stats.overdue": "Overdue",
+    "stats.borrowed_total": "Books borrowed",
+    "loan.book": "Book",
+    "loan.borrowed_on": "Borrowed on",
+    "loan.due_date": "Due date",
+    "loan.return_date": "Returned",
+    "loan.status": "Status",
+    "loan.returned": "Returned",
+    "loan.overdue": "Overdue",
+    "loan.ongoing": "Active",
+    "loan.empty": "No loans yet.",
+    "book.available": "Available",
+    "book.borrowed": "Borrowed",
+    "book.no_category": "Uncategorized",
+    "book.back_to_catalogue": "← Back to catalogue",
+    "book.category": "Category",
+    "book.type": "Type",
+    "book.publisher": "Publisher",
+    "book.publication": "Publication",
+    "book.copies": "Copies",
+    "book.preview": "Preview",
+    "book.already_borrowed": "Already borrowed; return by",
+    "book.borrow_action": "Borrow this book (14 days)",
+    "book.unavailable": "Currently unavailable",
+    "book.login_to_borrow": "Sign in to borrow",
+    "book.record_loan": "Record a loan",
+    "book.active_loans": "Current loans for this book",
+    "catalog.title": "Catalogue",
+    "catalog.subtitle": "Explore the collection and browse by category.",
+    "catalog.categories": "Categories",
+    "catalog.all": "All",
+    "catalog.browse_category": "Browse",
+    "catalog.all_types": "All resource types",
+    "catalog.type": "Resource type",
+    "catalog.availability": "Availability",
+    "catalog.available": "Available",
+    "catalog.borrowed": "Borrowed",
+    "catalog.filter": "Filter",
+    "catalog.all_books": "All books",
+    "catalog.empty": "No books match your search.",
+    "resource.physical": "Physical book",
+    "resource.digital": "Digital resource",
+    "loans.current_subtitle": "Your currently borrowed books.",
+    "loans.history_subtitle": "All your past and current loans.",
+    "loans.overdue_subtitle": "Books to return as soon as possible.",
+    "loans.tab_current": "Active",
+    "loans.tab_history": "History",
+    "loans.tab_overdue": "Overdue",
+    "profile.title": "My profile",
+    "profile.username": "Username:",
+    "profile.change_password": "Change password",
+    "profile.loans": "My loans",
+    "profile.active": "Active:",
+    "profile.total": "Total:",
+    "form.save": "Save",
+    "form.update": "Update",
+    "form.cancel": "Cancel",
+    "form.edit": "Edit",
+    "form.delete": "Delete",
+    "field.username": "Username",
+    "field.first_name": "First name",
+    "field.last_name": "Last name",
+    "field.email": "Email address",
+    "field.phone": "Phone",
+    "field.address": "Address",
+    "field.password": "Password",
+    "field.password1": "Password",
+    "field.password2": "Confirm password",
+    "field.old_password": "Current password",
+    "field.new_password1": "New password",
+    "field.new_password2": "Confirm new password",
+    "category.roman": "Novels",
+    "category.romans": "Novels",
+    "category.science-fiction": "Science fiction",
+    "category.histoire": "History",
+    "category.sciences": "Science",
+    "category.jeunesse": "Young adult",
+    "title.dashboard": "Dashboard · BIBLIO",
+    "title.catalogue": "Catalogue · BIBLIO",
+    "title.loans": "My loans · BIBLIO",
+    "title.history": "History · BIBLIO",
+    "title.overdue": "Overdue · BIBLIO",
+    "title.profile": "My profile · BIBLIO",
+    "title.password_change": "Change password · BIBLIO"
+  },
+  ar: {
+    "nav.dashboard": "لوحة التحكم",
+    "nav.catalogue": "الفهرس",
+    "nav.loans": "إعاراتي",
+    "nav.history": "السجل",
+    "nav.overdue": "متأخراتي",
+    "nav.profile": "الملف الشخصي",
+    "nav.logout": "تسجيل الخروج",
+    "role.reader": "قارئ",
+    "menu.label": "القائمة",
+    "search.placeholder": "ابحث عن كتاب أو مؤلف أو رقم ISBN…",
+    "search.label": "بحث",
+    "language.label": "اللغة",
+    greeting: "مرحبًا",
+    "dashboard.next_return": "موعد الإرجاع التالي:",
+    "dashboard.before": "قبل",
+    "dashboard.no_loans": "ليس لديك أي استعارات حالية.",
+    "dashboard.browse": "تصفح الفهرس",
+    "dashboard.active_loans": "إعاراتي الحالية",
+    "dashboard.new_arrivals": "الإصدارات الجديدة",
+    "stats.active_loans": "الإعارات الحالية",
+    "stats.overdue": "إعارات متأخرة",
+    "stats.borrowed_total": "الكتب المستعارة",
+    "loan.book": "الكتاب",
+    "loan.borrowed_on": "تاريخ الاستعارة",
+    "loan.due_date": "تاريخ الاستحقاق",
+    "loan.return_date": "تاريخ الإرجاع",
+    "loan.status": "الحالة",
+    "loan.returned": "تم الإرجاع",
+    "loan.overdue": "متأخر",
+    "loan.ongoing": "قيد الإعارة",
+    "loan.empty": "لا توجد إعارات.",
+    "book.available": "متاح",
+    "book.borrowed": "مُعار",
+    "book.no_category": "دون تصنيف",
+    "book.back_to_catalogue": "← العودة إلى الفهرس",
+    "book.category": "التصنيف",
+    "book.type": "النوع",
+    "book.publisher": "الناشر",
+    "book.publication": "تاريخ النشر",
+    "book.copies": "النسخ",
+    "book.preview": "معاينة",
+    "book.already_borrowed": "مستعار بالفعل؛ يجب إرجاعه قبل",
+    "book.borrow_action": "استعر هذا الكتاب (14 يومًا)",
+    "book.unavailable": "غير متاح حاليًا",
+    "book.login_to_borrow": "سجل الدخول للاستعارة",
+    "book.record_loan": "تسجيل إعارة",
+    "book.active_loans": "الإعارات الحالية لهذا الكتاب",
+    "catalog.title": "الفهرس",
+    "catalog.subtitle": "استكشف المجموعة وتصفح حسب التصنيف.",
+    "catalog.categories": "التصنيفات",
+    "catalog.all": "الكل",
+    "catalog.browse_category": "تصفح",
+    "catalog.all_types": "كل أنواع الموارد",
+    "catalog.type": "نوع المورد",
+    "catalog.availability": "التوفر",
+    "catalog.available": "متاح",
+    "catalog.borrowed": "مُعار",
+    "catalog.filter": "تصفية",
+    "catalog.all_books": "كل الكتب",
+    "catalog.empty": "لا توجد كتب تطابق بحثك.",
+    "resource.physical": "كتاب ورقي",
+    "resource.digital": "مورد رقمي",
+    "loans.current_subtitle": "الكتب المستعارة حاليًا.",
+    "loans.history_subtitle": "جميع إعاراتك السابقة والحالية.",
+    "loans.overdue_subtitle": "يرجى إعادة الكتب في أقرب وقت.",
+    "loans.tab_current": "الحالية",
+    "loans.tab_history": "السجل",
+    "loans.tab_overdue": "المتأخرة",
+    "profile.title": "ملفي الشخصي",
+    "profile.username": "اسم المستخدم:",
+    "profile.change_password": "تغيير كلمة المرور",
+    "profile.loans": "إعاراتي",
+    "profile.active": "الحالية:",
+    "profile.total": "الإجمالي:",
+    "form.save": "حفظ",
+    "form.update": "تحديث",
+    "form.cancel": "إلغاء",
+    "form.edit": "تعديل",
+    "form.delete": "حذف",
+    "field.username": "اسم المستخدم",
+    "field.first_name": "الاسم الأول",
+    "field.last_name": "اسم العائلة",
+    "field.email": "البريد الإلكتروني",
+    "field.phone": "الهاتف",
+    "field.address": "العنوان",
+    "field.password": "كلمة المرور",
+    "field.password1": "كلمة المرور",
+    "field.password2": "تأكيد كلمة المرور",
+    "field.old_password": "كلمة المرور الحالية",
+    "field.new_password1": "كلمة المرور الجديدة",
+    "field.new_password2": "تأكيد كلمة المرور الجديدة",
+    "category.roman": "روايات",
+    "category.romans": "روايات",
+    "category.science-fiction": "خيال علمي",
+    "category.histoire": "تاريخ",
+    "category.sciences": "علوم",
+    "category.jeunesse": "أدب الناشئة",
+    "title.dashboard": "لوحة التحكم · BIBLIO",
+    "title.catalogue": "الفهرس · BIBLIO",
+    "title.loans": "إعاراتي · BIBLIO",
+    "title.history": "السجل · BIBLIO",
+    "title.overdue": "الإعارات المتأخرة · BIBLIO",
+    "title.profile": "ملفي الشخصي · BIBLIO",
+    "title.password_change": "تغيير كلمة المرور · BIBLIO"
+  }
+};
+
 document.addEventListener("DOMContentLoaded", () => {
   const sidebar = document.getElementById("sidebar");
   const toggle = document.getElementById("sidebar-toggle");
   const backdrop = document.getElementById("sidebar-backdrop");
 
   function setOpen(open) {
-    if (!sidebar) return;
+    if (!sidebar || !backdrop) return;
     sidebar.classList.toggle("open", open);
     backdrop.classList.toggle("show", open);
   }
-  if (toggle) toggle.addEventListener("click", () => setOpen(!sidebar.classList.contains("open")));
+
+  if (toggle && sidebar) toggle.addEventListener("click", () => setOpen(!sidebar.classList.contains("open")));
   if (backdrop) backdrop.addEventListener("click", () => setOpen(false));
+
+  const languageButtons = document.querySelectorAll("[data-language]");
+  if (languageButtons.length) {
+    const defaultTitle = document.title;
+    const pageTitleKeys = {
+      "/tableau-de-bord/lecteur/": "title.dashboard",
+      "/catalogue/": "title.catalogue",
+      "/mes-emprunts/": "title.loans",
+      "/historique/": "title.history",
+      "/mes-retards/": "title.overdue",
+      "/comptes/profil/": "title.profile",
+      "/comptes/mot-de-passe/": "title.password_change"
+    };
+    const textElements = document.querySelectorAll("[data-i18n]");
+    const translatedAttributes = [
+      ["data-i18n-placeholder", "placeholder"],
+      ["data-i18n-aria-label", "aria-label"],
+      ["data-i18n-title", "title"]
+    ];
+
+    function readLanguage() {
+      const cookie = document.cookie.split("; ").find((item) => item.startsWith("biblio_language="));
+      const value = cookie ? decodeURIComponent(cookie.split("=")[1]) : "fr";
+      return Object.prototype.hasOwnProperty.call(translations, value) ? value : "fr";
+    }
+
+    function applyLanguage(language) {
+      const dictionary = translations[language] || {};
+      document.documentElement.lang = language;
+      document.documentElement.dir = language === "ar" ? "rtl" : "ltr";
+      document.body.classList.toggle("lang-ar", language === "ar");
+
+      textElements.forEach((element) => {
+        if (!element.hasAttribute("data-i18n-default")) {
+          element.setAttribute("data-i18n-default", element.textContent.trim());
+        }
+        const key = element.getAttribute("data-i18n");
+        element.textContent = language === "fr" ? element.getAttribute("data-i18n-default") : (dictionary[key] || element.getAttribute("data-i18n-default"));
+      });
+
+      translatedAttributes.forEach(([keyAttribute, attribute]) => {
+        document.querySelectorAll(`[${keyAttribute}]`).forEach((element) => {
+          const originalAttribute = `${keyAttribute}-default`;
+          if (!element.hasAttribute(originalAttribute)) {
+            element.setAttribute(originalAttribute, element.getAttribute(attribute) || "");
+          }
+          const key = element.getAttribute(keyAttribute);
+          const value = language === "fr" ? element.getAttribute(originalAttribute) : (dictionary[key] || element.getAttribute(originalAttribute));
+          element.setAttribute(attribute, value);
+        });
+      });
+
+      document.querySelectorAll("time.localized-date").forEach((element) => {
+        if (!element.hasAttribute("data-date-default")) {
+          element.setAttribute("data-date-default", element.textContent);
+        }
+        if (language === "fr") {
+          element.textContent = element.getAttribute("data-date-default");
+        } else {
+          const date = new Date(`${element.dateTime}T12:00:00`);
+          element.textContent = new Intl.DateTimeFormat(language, { day: "2-digit", month: "long", year: "numeric" }).format(date);
+        }
+      });
+
+      const pageTitleKey = pageTitleKeys[window.location.pathname];
+      document.title = language === "fr" ? defaultTitle : (dictionary[pageTitleKey] || defaultTitle);
+
+      languageButtons.forEach((button) => {
+        const active = button.dataset.language === language;
+        button.classList.toggle("active", active);
+        button.setAttribute("aria-pressed", String(active));
+      });
+    }
+
+    languageButtons.forEach((button) => {
+      button.addEventListener("click", () => {
+        const language = button.dataset.language;
+        document.cookie = `biblio_language=${encodeURIComponent(language)}; max-age=31536000; path=/; samesite=lax`;
+        applyLanguage(language);
+      });
+    });
+
+    applyLanguage(readLanguage());
+  }
+
+  document.querySelectorAll(".catalogue-filters [data-set-category]").forEach((button) => {
+    button.addEventListener("click", () => {
+      const form = button.closest("form");
+      const categoryField = form.querySelector('input[name="category"]');
+      categoryField.value = button.dataset.setCategory;
+      form.requestSubmit();
+    });
+  });
 
   setTimeout(() => {
     document.querySelectorAll(".alert-success, .alert-info").forEach((el) => {

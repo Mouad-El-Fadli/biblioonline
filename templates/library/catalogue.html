@@ -2,29 +2,45 @@
 {% block title %}Catalogue{% endblock %}
 {% block content %}
 <div class="page-header">
-  <div><h1>Catalogue</h1><p class="text-muted mb-0">{{ page_obj.paginator.count }} ressource{{ page_obj.paginator.count|pluralize }}</p></div>
+  <div><h1 data-i18n="catalog.title">Catalogue</h1><p class="text-muted mb-0" data-i18n="catalog.subtitle">Explorez la collection et filtrez par catégorie.</p></div>
   {% if is_librarian %}<a href="{% url 'book_create' %}" class="btn btn-biblio"><i class="bi bi-plus-lg"></i> Ajouter un livre</a>{% endif %}
 </div>
-<form method="get" class="filter-bar card-soft mb-4">
-  <input type="search" name="q" value="{{ q }}" class="form-control" placeholder="Titre, auteur, catégorie, ISBN, mot-clé…">
-  <select name="category" class="form-select">
-    <option value="">Toutes les catégories</option>
-    {% for c in categories %}<option value="{{ c.pk }}" {% if selected_category == c.pk|stringformat:"s" %}selected{% endif %}>{{ c.name }}</option>{% endfor %}
-  </select>
-  <select name="type" class="form-select">
-    <option value="">Tous les types</option>
-    {% for value, label in resource_types %}<option value="{{ value }}" {% if selected_type == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
-  </select>
-  <select name="availability" class="form-select">
-    <option value="">Disponibilité</option>
-    <option value="available" {% if selected_availability == "available" %}selected{% endif %}>Disponibles</option>
-    <option value="unavailable" {% if selected_availability == "unavailable" %}selected{% endif %}>Empruntés</option>
-  </select>
-  <button class="btn btn-biblio">Filtrer</button>
+<form method="get" class="catalogue-filters mb-4">
+  <input type="hidden" name="q" value="{{ q }}">
+  <input type="hidden" name="category" value="{{ selected_category }}">
+  <div class="category-chips" role="group" aria-label="Catégories" data-i18n-aria-label="catalog.categories">
+    <button type="button" data-set-category="" class="category-chip {% if not selected_category %}active{% endif %}" data-i18n="catalog.all">Tout</button>
+    {% for c in categories %}
+    <button type="button" data-set-category="{{ c.pk }}" class="category-chip {% if selected_category == c.pk|stringformat:'s' %}active{% endif %}" data-i18n="category.{{ c.name|slugify }}">{{ c.name }}</button>
+    {% endfor %}
+  </div>
+  <div class="category-grid">
+    {% for c in categories %}
+    {% cycle 'bi-book' 'bi-stars' 'bi-bank' 'bi-flask' as category_icon silent %}
+    <button type="button" data-set-category="{{ c.pk }}" class="category-tile {% if selected_category == c.pk|stringformat:'s' %}active{% endif %}">
+      <span class="category-icon"><i class="bi {{ category_icon }}"></i></span>
+      <span class="category-tile-text"><strong data-i18n="category.{{ c.name|slugify }}">{{ c.name }}</strong><small data-i18n="catalog.browse_category">Parcourir</small></span>
+      <i class="bi bi-arrow-up-right category-arrow" aria-hidden="true"></i>
+    </button>
+    {% endfor %}
+  </div>
+  <div class="filter-bar card-soft">
+    <select name="type" class="form-select" aria-label="Type de ressource" data-i18n-aria-label="catalog.type">
+      <option value="" data-i18n="catalog.all_types">Tous les types</option>
+      {% for value, label in resource_types %}<option value="{{ value }}" {% if selected_type == value %}selected{% endif %} data-i18n="resource.{{ value }}">{{ label }}</option>{% endfor %}
+    </select>
+    <select name="availability" class="form-select" aria-label="Disponibilité" data-i18n-aria-label="catalog.availability">
+      <option value="" data-i18n="catalog.availability">Disponibilité</option>
+      <option value="available" {% if selected_availability == "available" %}selected{% endif %} data-i18n="catalog.available">Disponibles</option>
+      <option value="unavailable" {% if selected_availability == "unavailable" %}selected{% endif %} data-i18n="catalog.borrowed">Empruntés</option>
+    </select>
+    <button class="btn btn-biblio" data-i18n="catalog.filter">Filtrer</button>
+  </div>
 </form>
+<div class="page-header"><h2 data-i18n="catalog.all_books">Tous les livres</h2><span class="text-muted">{{ page_obj.paginator.count }}</span></div>
 <div class="row g-3">
   {% for book in page_obj %}<div class="col-6 col-md-4 col-xl-3">{% include "partials/_book_card.html" %}</div>
-  {% empty %}<div class="empty-state"><i class="bi bi-search"></i><p>Aucun livre ne correspond à votre recherche.</p></div>{% endfor %}
+  {% empty %}<div class="empty-state"><i class="bi bi-search"></i><p data-i18n="catalog.empty">Aucun livre ne correspond à votre recherche.</p></div>{% endfor %}
 </div>
 {% include "partials/_pagination.html" %}
 {% endblock %}

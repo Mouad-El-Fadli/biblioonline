@@ -3,9 +3,9 @@
     <img src="{{ book.cover_src }}" alt="Couverture de {{ book.title }}" class="book-cover" loading="lazy">
   </a>
   <div class="book-body">
-    <span class="badge {% if book.is_available %}badge-available{% else %}badge-borrowed{% endif %}">{% if book.is_available %}Disponible{% else %}Emprunté{% endif %}</span>
+    <span class="badge {% if book.is_available %}badge-available{% else %}badge-borrowed{% endif %}" data-i18n="{% if book.is_available %}book.available{% else %}book.borrowed{% endif %}">{% if book.is_available %}Disponible{% else %}Emprunté{% endif %}</span>
     <h3 class="book-title"><a href="{% url 'book_detail' book.pk %}">{{ book.title }}</a></h3>
     <p class="book-author">{{ book.author_names|default:"Auteur inconnu" }}</p>
-    <p class="book-category"><i class="bi bi-tag"></i> {{ book.category.name|default:"Sans catégorie" }}</p>
+    <p class="book-category"><i class="bi bi-tag"></i> {% if book.category %}{{ book.category.name }}{% else %}<span data-i18n="book.no_category">Sans catégorie</span>{% endif %}</p>
   </div>
 </div>
