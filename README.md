@@ -72,3 +72,11 @@ python manage.py test
 **Import** : recherche → résultats (stockés en session, rien en base) → fiche modifiable →
 confirmation → enregistrement local (couverture téléchargée si possible).
 Si Google Books échoue ou ne trouve rien, Open Library prend le relais.
+
+
+Voici les comptes de démonstration prêts à l'emploi (créés par seed_demo.py) :
+| Identifiant | Mot de passe | Rôle |
+| --- | --- | --- |
+| `bibliothecaire` | `Biblio@2026` | Bibliothécaire (Salma Bennani) |
+| `lecteur1` | `Biblio@2026` | Lecteur (Youssef El Idrissi) |
+| `lecteur2` | `Biblio@2026` | Lecteur (Meryem Alaoui) |
