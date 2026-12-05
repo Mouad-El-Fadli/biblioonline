@@ -8,7 +8,8 @@ from django.utils import timezone
 from accounts.models import Profile
 from accounts.permissions import LIBRARIAN_GROUP, READER_GROUP
 from library.models import Author, Book, Category, Loan
-from library.services.book_importer import split_author_name
+from library.services.book_importer import download_cover, search_books, split_author_name
+from library.services.exceptions import BookAPIError
 from library.services.loans import borrow_book, return_loan
 
 User = get_user_model()
@@ -65,6 +66,18 @@ class Command(BaseCommand):
             )
             if created:
                 book.authors.add(author)
+            if not book.cover and not book.cover_url:
+                try:
+                    results, _ = search_books(isbn or f"{title} {author_name}", "isbn" if isbn else "keyword")
+                    cover_url = next((r["cover_url"] for r in results if r.get("cover_url")), "")
+                    if cover_url:
+                        book.cover_url = cover_url
+                        cover = download_cover(cover_url, title)
+                        if cover:
+                            book.cover.save(cover[0], cover[1], save=False)
+                        book.save(update_fields=["cover_url", "cover"])
+                except BookAPIError:
+                    pass
             books[title] = book
 
         if not Loan.objects.exists():

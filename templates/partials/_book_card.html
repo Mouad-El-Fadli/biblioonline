@@ -1,6 +1,6 @@
-<div class="card-soft book-card h-100">
+{% load static %}<div class="card-soft book-card h-100">
   <a href="{% url 'book_detail' book.pk %}" class="book-cover-wrap">
-    <img src="{{ book.cover_src }}" alt="Couverture de {{ book.title }}" class="book-cover" loading="lazy">
+    <img src="{{ book.cover_src }}" alt="Couverture de {{ book.title }}" class="book-cover" loading="lazy" onerror="this.onerror=null;this.src='{% static 'images/cover-placeholder.svg' %}'">
   </a>
   <div class="book-body">
     <span class="badge {% if book.is_available %}badge-available{% else %}badge-borrowed{% endif %}" data-i18n="{% if book.is_available %}book.available{% else %}book.borrowed{% endif %}">{% if book.is_available %}Disponible{% else %}Emprunté{% endif %}</span>

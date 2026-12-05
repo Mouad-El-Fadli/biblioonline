@@ -1,10 +1,11 @@
 {% extends "base.html" %}
+{% load static %}
 {% block title %}{{ book.title }}{% endblock %}
 {% block content %}
 <a href="{% url 'catalogue' %}" class="text-forest text-decoration-none"><span data-i18n="book.back_to_catalogue">← Retour au catalogue</span></a>
 <div class="card-soft p-4 mt-3">
   <div class="row g-4">
-    <div class="col-md-4 col-lg-3"><img src="{{ book.cover_src }}" alt="Couverture de {{ book.title }}" class="detail-cover"></div>
+    <div class="col-md-4 col-lg-3"><img src="{{ book.cover_src }}" alt="Couverture de {{ book.title }}" class="detail-cover" onerror="this.onerror=null;this.src='{% static 'images/cover-placeholder.svg' %}'"></div>
     <div class="col-md-8 col-lg-9">
       <span class="badge {% if book.is_available %}badge-available{% else %}badge-borrowed{% endif %}" data-i18n="{% if book.is_available %}book.available{% else %}book.borrowed{% endif %}">{% if book.is_available %}Disponible{% else %}Emprunté{% endif %}</span>
       <h1 class="mt-2">{{ book.title }}</h1>
