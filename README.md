@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 # BIBLIO — Gestion de bibliothèque numérique (Django + PostgreSQL)
 
 Application web de gestion d'une bibliothèque : catalogue, auteurs, catégories, adhérents, emprunts/retours,
@@ -73,7 +72,3 @@ python manage.py test
 **Import** : recherche → résultats (stockés en session, rien en base) → fiche modifiable →
 confirmation → enregistrement local (couverture téléchargée si possible).
 Si Google Books échoue ou ne trouve rien, Open Library prend le relais.
-=======
-# biblioonline
-projet django L3 dev web
->>>>>>> 61ea5caf58cb5dba4c9cad97602246cefb58d91d

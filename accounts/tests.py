@@ -51,6 +51,17 @@ class AccountTests(TestCase):
         self.assertEqual(user.last_name, "Curie")
         self.assertEqual(user.profile.phone, "0600000000")
 
+    def test_profile_and_reader_update_enforce_unique_email(self):
+        User.objects.create_user("autre", email="pris@test.com", password="Motdepasse@2026")
+        user = User.objects.create_user("marie", email="marie@test.com", password="Motdepasse@2026")
+        self.client.force_login(user)
+        response = self.client.post(reverse("profile"), {
+            "first_name": "Marie", "last_name": "Curie", "email": "PRIS@test.com", "phone": "", "address": "",
+        })
+        self.assertEqual(response.status_code, 200)
+        user.refresh_from_db()
+        self.assertEqual(user.email, "marie@test.com")
+
     def test_librarian_manages_readers(self):
         librarian = User.objects.create_superuser("chef", "c@test.com", "Motdepasse@2026")
         self.client.force_login(librarian)

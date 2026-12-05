@@ -5,6 +5,6 @@
   <i class="bi bi-journal-x"></i>
   <h1>Page introuvable</h1>
   <p>Cette page n'existe pas ou a été déplacée.</p>
-  <a href="{% url 'home' %}" class="btn btn-biblio">Retour à l'accueil</a>
+  <a href="{% if user.is_authenticated %}{% url 'dashboard' %}{% else %}{% url 'home' %}{% endif %}" class="btn btn-biblio">Retour à l'accueil</a>
 </div>
 {% endblock %}

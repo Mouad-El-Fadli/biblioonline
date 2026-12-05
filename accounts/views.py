@@ -3,6 +3,7 @@ from django.contrib.auth import get_user_model, login
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.db.models import Count, Q
+from django.db.models.deletion import ProtectedError
 from django.shortcuts import get_object_or_404, redirect, render
 
 from .forms import ProfileForm, ReaderUpdateForm, RegisterForm, UserUpdateForm
@@ -99,13 +100,22 @@ def reader_update(request, pk):
 def reader_delete(request, pk):
     reader = _get_reader(pk)
     if request.method == "POST":
-        if reader.loans.exists():
+        if reader == request.user:
+            messages.error(request, "Vous ne pouvez pas supprimer votre propre compte.")
+        elif reader.loans.exists():
             messages.error(
                 request,
                 "Cet adhérent a un historique d'emprunts : désactivez son compte au lieu de le supprimer.",
             )
         else:
-            reader.delete()
-            messages.success(request, "L'adhérent a été supprimé.")
+            try:
+                reader.delete()
+            except ProtectedError:
+                messages.error(
+                    request,
+                    "Cet adhérent a un historique d'emprunts : désactivez son compte au lieu de le supprimer.",
+                )
+            else:
+                messages.success(request, "L'adhérent a été supprimé.")
         return redirect("reader_list")
     return render(request, "accounts/reader_confirm_delete.html", {"reader": reader})

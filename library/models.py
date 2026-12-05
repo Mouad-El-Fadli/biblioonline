@@ -153,6 +153,8 @@ class Loan(models.Model):
     def clean(self):
         if self.due_date and self.borrow_date and self.due_date < self.borrow_date:
             raise ValidationError("L'échéance ne peut pas précéder la date d'emprunt.")
+        if self.return_date and self.borrow_date and self.return_date < self.borrow_date:
+            raise ValidationError("La date de retour ne peut pas précéder la date d'emprunt.")
 
     @property
     def current_status(self):

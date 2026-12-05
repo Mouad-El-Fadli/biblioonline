@@ -4,7 +4,7 @@ from datetime import date
 
 import requests
 from django.core.files.base import ContentFile
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.utils.text import slugify
 
 from ..isbn import is_valid_isbn, normalize_isbn
@@ -133,8 +133,11 @@ def find_duplicate(title, isbn, author_names):
     if not author_names:
         return same_title.filter(authors__isnull=True).first()
     for name in author_names:
-        _, last_name = split_author_name(name)
-        match = same_title.filter(authors__last_name__iexact=last_name).first()
+        first_name, last_name = split_author_name(name)
+        match = same_title.filter(
+            authors__first_name__iexact=first_name,
+            authors__last_name__iexact=last_name,
+        ).first()
         if match:
             return match
     return None
@@ -157,7 +160,7 @@ def get_or_create_category(name):
 
 def download_cover(url, title):
     """Télécharge la couverture pour la garder en local. Retourne (nom, contenu) ou None."""
-    if not url:
+    if not url or not str(url).startswith(("http://", "https://")):
         return None
     try:
         response = requests.get(url, timeout=10, headers={"User-Agent": "BIBLIO-student-project"})
@@ -192,22 +195,42 @@ def import_book(data):
     if duplicate:
         raise DuplicateBookError(duplicate)
 
-    quantity = max(int(data.get("quantity") or 1), 1)  # 1 exemplaire par défaut
-    with transaction.atomic():
-        book = Book.objects.create(
-            title=title[:255],
-            description=data.get("description", ""),
-            isbn=isbn or None,
-            publication_date=data.get("publication_date"),
-            publisher=clean_text(data.get("publisher"))[:200],
-            resource_type=data.get("resource_type") or Book.ResourceType.PHYSICAL,
-            category=get_or_create_category(data.get("category")),
-            cover_url=data.get("cover_url", ""),
-            preview_link=data.get("preview_link", ""),
-            quantity=quantity,
-            available_quantity=quantity,
-        )
-        book.authors.set([get_or_create_author(name) for name in author_names])
+    raw_quantity = data.get("quantity", 1)
+    if raw_quantity is None or raw_quantity == "":
+        quantity = 1
+    else:
+        try:
+            quantity = int(raw_quantity)
+        except (TypeError, ValueError):
+            raise ImportValidationError("La quantité doit être un entier positif.")
+    if quantity < 1:
+        raise ImportValidationError("La quantité doit être d'au moins 1.")
+
+    resource_type = data.get("resource_type") or Book.ResourceType.PHYSICAL
+    if resource_type not in Book.ResourceType.values:
+        raise ImportValidationError("Type de ressource invalide.")
+
+    try:
+        with transaction.atomic():
+            book = Book.objects.create(
+                title=title[:255],
+                description=data.get("description", ""),
+                isbn=isbn or None,
+                publication_date=data.get("publication_date"),
+                publisher=clean_text(data.get("publisher"))[:200],
+                resource_type=resource_type,
+                category=get_or_create_category(data.get("category")),
+                cover_url=data.get("cover_url", ""),
+                preview_link=data.get("preview_link", ""),
+                quantity=quantity,
+                available_quantity=quantity,
+            )
+            book.authors.set([get_or_create_author(name) for name in author_names])
+    except IntegrityError:
+        existing = find_duplicate(title, isbn, author_names)
+        if existing:
+            raise DuplicateBookError(existing)
+        raise
 
     # La couverture est copiée en local : le catalogue reste complet si l'API est indisponible.
     cover = download_cover(book.cover_url, title)

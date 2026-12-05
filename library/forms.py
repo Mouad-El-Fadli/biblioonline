@@ -1,5 +1,7 @@
 from django import forms
 from django.contrib.auth import get_user_model
+from django.core.exceptions import ValidationError
+from django.db import transaction
 
 from accounts.forms import BootstrapFormMixin
 from accounts.permissions import READER_GROUP
@@ -16,12 +18,39 @@ class AuthorForm(BootstrapFormMixin, forms.ModelForm):
         fields = ("first_name", "last_name", "biography")
         widgets = {"biography": forms.Textarea(attrs={"rows": 4})}
 
+    def clean_first_name(self):
+        return " ".join((self.cleaned_data.get("first_name") or "").split())
+
+    def clean_last_name(self):
+        return " ".join((self.cleaned_data.get("last_name") or "").split())
+
+    def clean(self):
+        cleaned = super().clean()
+        first_name = cleaned.get("first_name", "")
+        last_name = cleaned.get("last_name", "")
+        if last_name:
+            qs = Author.objects.filter(first_name__iexact=first_name, last_name__iexact=last_name)
+            if self.instance.pk:
+                qs = qs.exclude(pk=self.instance.pk)
+            if qs.exists():
+                raise forms.ValidationError("Cet auteur existe déjà.")
+        return cleaned
+
 
 class CategoryForm(BootstrapFormMixin, forms.ModelForm):
     class Meta:
         model = Category
         fields = ("name", "description")
         widgets = {"description": forms.Textarea(attrs={"rows": 3})}
+
+    def clean_name(self):
+        name = " ".join((self.cleaned_data.get("name") or "").split())
+        qs = Category.objects.filter(name__iexact=name)
+        if self.instance.pk:
+            qs = qs.exclude(pk=self.instance.pk)
+        if qs.exists():
+            raise forms.ValidationError("Cette catégorie existe déjà.")
+        return name
 
 
 class BookForm(BootstrapFormMixin, forms.ModelForm):
@@ -55,11 +84,32 @@ class BookForm(BootstrapFormMixin, forms.ModelForm):
                 )
         return quantity
 
+    def _post_clean(self):
+        # Recalcule available_quantity avant Book.clean() pour permettre la baisse de quantité.
+        if not self.errors:
+            borrowed = self.instance.loans.active().count() if self.instance.pk else 0
+            quantity = self.cleaned_data.get("quantity")
+            if quantity is not None and quantity >= borrowed:
+                self.instance.available_quantity = quantity - borrowed
+        super()._post_clean()
+
     def save(self, commit=True):
         book = super().save(commit=False)
-        borrowed = book.loans.active().count() if book.pk else 0
-        book.available_quantity = book.quantity - borrowed
-        if commit:
+        if not commit:
+            borrowed = book.loans.active().count() if book.pk else 0
+            book.available_quantity = book.quantity - borrowed
+            return book
+        with transaction.atomic():
+            if book.pk:
+                locked = Book.objects.select_for_update().get(pk=book.pk)
+                borrowed = locked.loans.active().count()
+                if book.quantity < borrowed:
+                    raise ValidationError(
+                        f"{borrowed} exemplaire(s) sont actuellement empruntés : la quantité ne peut pas être inférieure."
+                    )
+            else:
+                borrowed = 0
+            book.available_quantity = book.quantity - borrowed
             book.save()
             self.save_m2m()
         return book

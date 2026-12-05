@@ -10,7 +10,7 @@
       <h1 class="mt-2">{{ book.title }}</h1>
       <p class="lead mb-3">{{ book.author_names|default:"Auteur inconnu" }}</p>
       <dl class="row detail-list">
-        <dt class="col-sm-4" data-i18n="book.category">Catégorie</dt><dd class="col-sm-8">{% if book.category %}<span data-i18n="category.{{ book.category.name|slugify }}">{{ book.category.name }}</span>{% else %}—{% endif %}</dd>
+        <dt class="col-sm-4" data-i18n="book.category">Catégorie</dt><dd class="col-sm-8">{% if book.category %}<a href="{% url 'catalogue' %}?category={{ book.category.pk }}" class="text-forest text-decoration-none"><span data-i18n="category.{{ book.category.name|slugify }}">{{ book.category.name }}</span></a>{% else %}—{% endif %}</dd>
         <dt class="col-sm-4" data-i18n="book.type">Type</dt><dd class="col-sm-8">{{ book.get_resource_type_display }}</dd>
         <dt class="col-sm-4">ISBN</dt><dd class="col-sm-8">{{ book.isbn|default:"—" }}</dd>
         <dt class="col-sm-4" data-i18n="book.publisher">Éditeur</dt><dd class="col-sm-8">{{ book.publisher|default:"—" }}</dd>

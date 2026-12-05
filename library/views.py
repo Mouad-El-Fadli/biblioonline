@@ -2,6 +2,7 @@ from django.contrib import messages
 from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
 from django.contrib.messages.views import SuccessMessageMixin
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.paginator import Paginator
 from django.db.models import Count, Q
 from django.db.models.deletion import ProtectedError
@@ -104,6 +105,8 @@ def book_detail(request, pk):
 @require_POST
 def borrow(request, pk):
     """Un lecteur emprunte un livre pour 14 jours."""
+    if is_librarian(request.user):
+        raise PermissionDenied
     book = get_object_or_404(Book, pk=pk)
     try:
         loan = borrow_book(request.user, book)
@@ -193,9 +196,13 @@ def book_update(request, pk):
     book = get_object_or_404(Book, pk=pk)
     form = BookForm(request.POST or None, request.FILES or None, instance=book)
     if request.method == "POST" and form.is_valid():
-        form.save()
-        messages.success(request, "Le livre a été modifié.")
-        return redirect("book_detail", pk=book.pk)
+        try:
+            form.save()
+        except ValidationError as error:
+            form.add_error("quantity", error)
+        else:
+            messages.success(request, "Le livre a été modifié.")
+            return redirect("book_detail", pk=book.pk)
     return render(request, "library/book_form.html", {"form": form, "page_title": "Modifier le livre", "book": book})
 
 

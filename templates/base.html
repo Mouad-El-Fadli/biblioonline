@@ -59,7 +59,7 @@
     <button class="btn btn-light d-lg-none" id="sidebar-toggle" aria-label="Menu" data-i18n-aria-label="menu.label"><i class="bi bi-list fs-5"></i></button>
     <form method="get" action="{% url 'catalogue' %}" class="topbar-search">
       <i class="bi bi-search"></i>
-      <input type="search" name="q" placeholder="Rechercher un livre, un auteur, un ISBN…" aria-label="Recherche" data-i18n-placeholder="search.placeholder" data-i18n-aria-label="search.label">
+      <input type="search" name="q" value="{{ q|default:'' }}" placeholder="Rechercher un livre, un auteur, un ISBN…" aria-label="Recherche" data-i18n-placeholder="search.placeholder" data-i18n-aria-label="search.label">
     </form>
     {% if not is_librarian %}
     <div class="language-switch" role="group" aria-label="Langue" data-i18n-aria-label="language.label">

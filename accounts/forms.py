@@ -57,10 +57,25 @@ class RegisterForm(BootstrapFormMixin, UserCreationForm):
         return user
 
 
+def _clean_unique_email(form):
+    email = form.cleaned_data["email"].strip().lower()
+    qs = User.objects.filter(email__iexact=email)
+    if form.instance.pk:
+        qs = qs.exclude(pk=form.instance.pk)
+    if qs.exists():
+        raise forms.ValidationError("Un compte existe déjà avec cette adresse e-mail.")
+    return email
+
+
 class UserUpdateForm(BootstrapFormMixin, forms.ModelForm):
+    email = forms.EmailField(label="Adresse e-mail", required=True)
+
     class Meta:
         model = User
         fields = ("first_name", "last_name", "email")
+
+    def clean_email(self):
+        return _clean_unique_email(self)
 
 
 class ProfileForm(BootstrapFormMixin, forms.ModelForm):
@@ -72,7 +87,12 @@ class ProfileForm(BootstrapFormMixin, forms.ModelForm):
 class ReaderUpdateForm(BootstrapFormMixin, forms.ModelForm):
     """Modification d'un adhérent par le bibliothécaire."""
 
+    email = forms.EmailField(label="Adresse e-mail", required=True)
+
     class Meta:
         model = User
         fields = ("first_name", "last_name", "email", "is_active")
         labels = {"is_active": "Compte actif"}
+
+    def clean_email(self):
+        return _clean_unique_email(self)

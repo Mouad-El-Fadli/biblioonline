@@ -1,9 +1,19 @@
 {% extends "base.html" %}
 {% block title %}{{ reader.username }}{% endblock %}
 {% block content %}
-<div class="page-header">
-  <div><h1>{{ reader.get_full_name|default:reader.username }}</h1><p class="text-muted mb-0">{{ reader.username }} · {{ reader.email|default:"pas d'e-mail" }}</p></div>
-  <a href="{% url 'reader_update' reader.pk %}" class="btn btn-outline-biblio">Modifier</a>
+<a href="{% url 'reader_list' %}" class="text-forest text-decoration-none">← Retour aux adhérents</a>
+<div class="page-header mt-3">
+  <div>
+    <div class="d-flex align-items-center gap-2">
+      <h1 class="mb-0">{{ reader.get_full_name|default:reader.username }}</h1>
+      {% if reader.is_active %}<span class="badge badge-available">Actif</span>{% else %}<span class="badge badge-returned">Désactivé</span>{% endif %}
+    </div>
+    <p class="text-muted mb-0">{{ reader.username }} · {{ reader.email|default:"pas d'e-mail" }}</p>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{% url 'reader_update' reader.pk %}" class="btn btn-outline-biblio"><i class="bi bi-pencil"></i> Modifier</a>
+    <a href="{% url 'reader_delete' reader.pk %}" class="btn btn-outline-danger"><i class="bi bi-trash"></i> Supprimer</a>
+  </div>
 </div>
 <div class="card-soft p-3">
   <h2 class="h5 px-2 pt-2">Emprunts</h2>

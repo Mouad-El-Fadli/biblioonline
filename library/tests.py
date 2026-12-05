@@ -12,7 +12,7 @@ from accounts.permissions import LIBRARIAN_GROUP, READER_GROUP
 from .isbn import is_valid_isbn
 from .models import Author, Book, Category, Loan
 from .services.book_importer import import_book, normalize_result, parse_publication_date, search_books
-from .services.exceptions import BookAPIError, DuplicateBookError
+from .services.exceptions import BookAPIError, DuplicateBookError, ImportValidationError
 from .services.loans import LoanError, borrow_book, refresh_overdue_statuses, return_loan
 
 User = get_user_model()
@@ -99,6 +99,18 @@ class LoanRulesTests(BaseTestCase):
         )
         self.assertEqual(Loan.objects.overdue().count(), 0)
 
+    def test_inactive_user_cannot_borrow(self):
+        self.reader.is_active = False
+        self.reader.save(update_fields=["is_active"])
+        with self.assertRaises(LoanError):
+            borrow_book(self.reader, self.book)
+
+    def test_librarian_cannot_self_borrow_via_borrow_view(self):
+        self.client.force_login(self.librarian)
+        response = self.client.post(reverse("borrow", args=[self.book.pk]))
+        self.assertEqual(response.status_code, 403)
+        self.assertEqual(Loan.objects.count(), 0)
+
 
 class PermissionTests(BaseTestCase):
     librarian_urls = [
@@ -169,6 +181,11 @@ class LibrarianFlowTests(BaseTestCase):
         self.client.post(reverse("book_update", args=[book.pk]), data)
         book.refresh_from_db()
         self.assertEqual(book.available_quantity, 5)
+        data["quantity"] = 3
+        self.client.post(reverse("book_update", args=[book.pk]), data)
+        book.refresh_from_db()
+        self.assertEqual(book.quantity, 3)
+        self.assertEqual(book.available_quantity, 3)
         self.client.post(reverse("book_delete", args=[book.pk]))
         self.assertFalse(Book.objects.filter(pk=book.pk).exists())
 
@@ -319,3 +336,10 @@ class ImporterTests(BaseTestCase):
         again = self.client.post(reverse("import_preview", args=[0]), form)
         self.assertEqual(again.status_code, 200)  # doublon refusé
         self.assertEqual(Book.objects.count(), 2)
+
+    def test_import_rejects_invalid_quantity_and_distinguishes_author_first_names(self):
+        with self.assertRaises(ImportValidationError):
+            import_book(self.import_data(quantity=0))
+        import_book(self.import_data(isbn="", title="Histoire", authors=["Victor Hugo"]))
+        other = import_book(self.import_data(isbn="", title="Histoire", authors=["Abel Hugo"]))
+        self.assertEqual(other.authors.get().first_name, "Abel")

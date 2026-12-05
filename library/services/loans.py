@@ -20,9 +20,14 @@ def borrow_book(user, book, days=DEFAULT_LOAN_DAYS):
     select_for_update() verrouille la ligne du livre : deux emprunts simultanés
     du dernier exemplaire ne peuvent pas réussir tous les deux.
     """
-    if not 1 <= days <= 60:
+    if not user or not getattr(user, "is_authenticated", False) or not user.is_active:
+        raise LoanError("Cet adhérent ne peut pas emprunter de livre.")
+    if isinstance(days, bool) or not isinstance(days, int) or not 1 <= days <= 60:
         raise LoanError("La durée du prêt doit être comprise entre 1 et 60 jours.")
-    book = Book.objects.select_for_update().get(pk=book.pk)
+    try:
+        book = Book.objects.select_for_update().get(pk=book.pk)
+    except Book.DoesNotExist:
+        raise LoanError("Livre introuvable.")
     if book.available_quantity <= 0:
         raise LoanError("Ce livre n'est pas disponible.")
     if Loan.objects.active().filter(user=user, book=book).exists():
