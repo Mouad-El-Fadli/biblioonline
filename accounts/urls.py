@@ -32,4 +32,9 @@ urlpatterns = [
     path("adherents/<int:pk>/", views.reader_detail, name="reader_detail"),
     path("adherents/<int:pk>/modifier/", views.reader_update, name="reader_update"),
     path("adherents/<int:pk>/supprimer/", views.reader_delete, name="reader_delete"),
+    # Bibliothécaires
+    path("bibliothecaires/", views.librarian_list, name="librarian_list"),
+    path("bibliothecaires/ajouter/", views.librarian_create, name="librarian_create"),
+    path("bibliothecaires/<int:pk>/modifier/", views.librarian_update, name="librarian_update"),
+    path("bibliothecaires/<int:pk>/supprimer/", views.librarian_delete, name="librarian_delete"),
 ]

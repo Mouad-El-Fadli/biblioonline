@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Supprimer le bibliothécaire{% endblock %}
+{% block content %}
+<div class="auth-wrap"><div class="card-soft auth-card text-center">
+  <i class="bi bi-exclamation-triangle auth-logo text-danger"></i>
+  <h1 class="h4">Supprimer le bibliothécaire ?</h1>
+  <p>« {{ librarian.get_full_name|default:librarian.username }} » sera supprimé définitivement.</p>
+  <form method="post">{% csrf_token %}
+    <button class="btn btn-danger">Supprimer</button>
+    <a href="{% url 'librarian_list' %}" class="btn btn-light ms-2">Annuler</a>
+  </form>
+</div></div>
+{% endblock %}

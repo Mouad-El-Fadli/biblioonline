@@ -4,7 +4,7 @@ from django.contrib.auth.forms import AuthenticationForm, PasswordChangeForm, Us
 from django.contrib.auth.models import Group
 
 from .models import Profile
-from .permissions import READER_GROUP
+from .permissions import LIBRARIAN_GROUP, READER_GROUP
 
 User = get_user_model()
 
@@ -33,28 +33,43 @@ class BootstrapPasswordChangeForm(BootstrapFormMixin, PasswordChangeForm):
     pass
 
 
-class RegisterForm(BootstrapFormMixin, UserCreationForm):
-    """Inscription : crée un utilisateur et l'ajoute au groupe Lecteur."""
+class _BaseAccountCreationForm(BootstrapFormMixin, UserCreationForm):
+    """Création d'un compte avec e-mail unique, profil et affectation à un groupe."""
 
     email = forms.EmailField(label="Adresse e-mail", required=True)
+    group_name = READER_GROUP
 
     class Meta(UserCreationForm.Meta):
         model = User
         fields = ("username", "first_name", "last_name", "email")
 
     def clean_email(self):
-        email = self.cleaned_data["email"].strip().lower()
-        if User.objects.filter(email__iexact=email).exists():
-            raise forms.ValidationError("Un compte existe déjà avec cette adresse e-mail.")
-        return email
+        return _clean_unique_email(self)
 
     def save(self, commit=True):
         user = super().save(commit=commit)
         if commit:
-            reader_group, _ = Group.objects.get_or_create(name=READER_GROUP)
-            user.groups.add(reader_group)
+            group, _ = Group.objects.get_or_create(name=self.group_name)
+            user.groups.add(group)
             Profile.objects.get_or_create(user=user)
         return user
+
+
+class RegisterForm(_BaseAccountCreationForm):
+    """Inscription : crée un utilisateur et l'ajoute au groupe Lecteur."""
+
+    group_name = READER_GROUP
+
+
+class LibrarianCreateForm(_BaseAccountCreationForm):
+    """Création d'un compte Bibliothécaire (sans accès superutilisateur)."""
+
+    group_name = LIBRARIAN_GROUP
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["first_name"].required = True
+        self.fields["last_name"].required = True
 
 
 def _clean_unique_email(form):
@@ -96,3 +111,19 @@ class ReaderUpdateForm(BootstrapFormMixin, forms.ModelForm):
 
     def clean_email(self):
         return _clean_unique_email(self)
+
+
+class LibrarianUpdateForm(ReaderUpdateForm):
+    """Modification d'un compte bibliothécaire."""
+
+    def __init__(self, *args, current_user=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.current_user = current_user
+        self.fields["first_name"].required = True
+        self.fields["last_name"].required = True
+
+    def clean_is_active(self):
+        is_active = self.cleaned_data["is_active"]
+        if self.current_user and self.instance.pk == self.current_user.pk and not is_active:
+            raise forms.ValidationError("Vous ne pouvez pas désactiver votre propre compte.")
+        return is_active

@@ -74,3 +74,32 @@ class AccountTests(TestCase):
         self.assertEqual(self.client.get(reverse("reader_detail", args=[reader.pk])).status_code, 200)
         self.client.post(reverse("reader_delete", args=[reader.pk]))
         self.assertFalse(User.objects.filter(username="adherent").exists())
+
+    def test_librarian_management_and_permissions(self):
+        reader = User.objects.create_user("lecteur", password="Motdepasse@2026")
+        self.client.force_login(reader)
+        self.assertEqual(self.client.get(reverse("librarian_list")).status_code, 403)
+        self.assertEqual(self.client.get(reverse("librarian_create")).status_code, 403)
+
+        superuser = User.objects.create_superuser("chef", "c@test.com", "Motdepasse@2026")
+        self.client.force_login(superuser)
+        response = self.client.post(reverse("librarian_create"), {
+            "username": "nouvelle_biblio", "first_name": "Nadia", "last_name": "Tazi",
+            "email": "nadia@biblio.test", "password1": "Motdepasse@2026", "password2": "Motdepasse@2026",
+        })
+        self.assertRedirects(response, reverse("librarian_list"))
+        new_lib = User.objects.get(username="nouvelle_biblio")
+        self.assertTrue(is_librarian(new_lib))
+        self.assertFalse(new_lib.is_superuser)
+        self.assertFalse(new_lib.is_staff)
+
+        # Un bibliothécaire ne peut pas modifier un superutilisateur ni désactiver/supprimer son propre compte
+        self.client.force_login(new_lib)
+        self.assertEqual(self.client.get(reverse("librarian_update", args=[superuser.pk])).status_code, 403)
+        self.client.post(reverse("librarian_update", args=[new_lib.pk]), {
+            "first_name": "Nadia", "last_name": "Tazi", "email": "nadia@biblio.test", "is_active": False,
+        })
+        new_lib.refresh_from_db()
+        self.assertTrue(new_lib.is_active)
+        self.client.post(reverse("librarian_delete", args=[new_lib.pk]))
+        self.assertTrue(User.objects.filter(pk=new_lib.pk).exists())

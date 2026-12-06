@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Bibliothécaires{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div><h1>Bibliothécaires</h1><p class="text-muted mb-0">Gestion de l'équipe de la bibliothèque.</p></div>
+  <a href="{% url 'librarian_create' %}" class="btn btn-biblio"><i class="bi bi-plus-lg"></i> Ajouter un bibliothécaire</a>
+</div>
+<form method="get" class="filter-bar card-soft mb-3">
+  <input type="search" name="q" value="{{ q }}" class="form-control" placeholder="Nom, identifiant ou e-mail…">
+  <button class="btn btn-biblio">Rechercher</button>
+</form>
+<div class="card-soft p-2">
+  <div class="table-responsive">
+  <table class="table table-biblio align-middle mb-0">
+    <thead><tr><th>Nom</th><th>Identifiant</th><th>E-mail</th><th>Rôle</th><th>Compte</th><th></th></tr></thead>
+    <tbody>
+    {% for lib in page_obj %}
+      <tr>
+        <td class="fw-semibold">{{ lib.get_full_name|default:"—" }}</td>
+        <td>{{ lib.username }}</td>
+        <td>{{ lib.email|default:"—" }}</td>
+        <td>{% if lib.is_superuser %}<span class="badge badge-ongoing">Superutilisateur</span>{% else %}<span class="badge badge-available">Bibliothécaire</span>{% endif %}</td>
+        <td>{% if lib.is_active %}<span class="badge badge-available">Actif</span>{% else %}<span class="badge badge-returned">Désactivé</span>{% endif %}</td>
+        <td class="text-end text-nowrap">
+          {% if not lib.is_superuser or user.is_superuser %}
+          <a href="{% url 'librarian_update' lib.pk %}" class="btn btn-sm btn-outline-biblio" title="Modifier"><i class="bi bi-pencil"></i></a>
+          {% endif %}
+          {% if not lib.is_superuser and lib != user %}
+          <a href="{% url 'librarian_delete' lib.pk %}" class="btn btn-sm btn-outline-danger" title="Supprimer"><i class="bi bi-trash"></i></a>
+          {% endif %}
+        </td>
+      </tr>
+    {% empty %}<tr><td colspan="6" class="text-center text-muted py-4">Aucun bibliothécaire.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+{% include "partials/_pagination.html" %}
+{% endblock %}
