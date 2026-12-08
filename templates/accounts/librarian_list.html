@@ -1,39 +1,88 @@
-{% extends "base.html" %}
-{% block title %}Bibliothécaires{% endblock %}
-{% block content %}
-<div class="page-header">
-  <div><h1>Bibliothécaires</h1><p class="text-muted mb-0">Gestion de l'équipe de la bibliothèque.</p></div>
-  <a href="{% url 'librarian_create' %}" class="btn btn-biblio"><i class="bi bi-plus-lg"></i> Ajouter un bibliothécaire</a>
-</div>
-<form method="get" class="filter-bar card-soft mb-3">
-  <input type="search" name="q" value="{{ q }}" class="form-control" placeholder="Nom, identifiant ou e-mail…">
-  <button class="btn btn-biblio">Rechercher</button>
-</form>
-<div class="card-soft p-2">
-  <div class="table-responsive">
-  <table class="table table-biblio align-middle mb-0">
-    <thead><tr><th>Nom</th><th>Identifiant</th><th>E-mail</th><th>Rôle</th><th>Compte</th><th></th></tr></thead>
-    <tbody>
-    {% for lib in page_obj %}
-      <tr>
-        <td class="fw-semibold">{{ lib.get_full_name|default:"—" }}</td>
-        <td>{{ lib.username }}</td>
-        <td>{{ lib.email|default:"—" }}</td>
-        <td>{% if lib.is_superuser %}<span class="badge badge-ongoing">Superutilisateur</span>{% else %}<span class="badge badge-available">Bibliothécaire</span>{% endif %}</td>
-        <td>{% if lib.is_active %}<span class="badge badge-available">Actif</span>{% else %}<span class="badge badge-returned">Désactivé</span>{% endif %}</td>
-        <td class="text-end text-nowrap">
-          {% if not lib.is_superuser or user.is_superuser %}
-          <a href="{% url 'librarian_update' lib.pk %}" class="btn btn-sm btn-outline-biblio" title="Modifier"><i class="bi bi-pencil"></i></a>
-          {% endif %}
-          {% if not lib.is_superuser and lib != user %}
-          <a href="{% url 'librarian_delete' lib.pk %}" class="btn btn-sm btn-outline-danger" title="Supprimer"><i class="bi bi-trash"></i></a>
-          {% endif %}
-        </td>
-      </tr>
-    {% empty %}<tr><td colspan="6" class="text-center text-muted py-4">Aucun bibliothécaire.</td></tr>{% endfor %}
-    </tbody>
-  </table>
+{% load static %}<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bibliothécaires · BIBLIO</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="{% static 'css/biblio.css' %}" rel="stylesheet">
+</head>
+<body>
+<div class="app app-auth">
+  <aside class="sidebar" id="sidebar">
+    <a href="{% url 'admin_dashboard' %}" class="sidebar-brand"><i class="bi bi-book-half"></i><span>BIBLIO</span></a>
+    <nav class="sidebar-nav">
+      <a href="{% url 'admin_dashboard' %}"><i class="bi bi-grid-1x2"></i> Administration</a>
+      <a href="{% url 'admin_book_reviews' %}"><i class="bi bi-inboxes"></i> Livres à valider</a>
+      <a href="{% url 'admin_user_list' %}"><i class="bi bi-person-gear"></i> Utilisateurs et rôles</a>
+      <a href="{% url 'librarian_list' %}" class="active"><i class="bi bi-person-badge"></i> Bibliothécaires</a>
+      <a href="{% url 'profile' %}"><i class="bi bi-gear"></i> Paramètres</a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="d-flex align-items-center gap-2 mb-3">
+        <div class="avatar">{{ user.username|slice:":1"|upper }}</div>
+        <div class="lh-sm"><div class="fw-semibold">{{ user.get_full_name|default:user.username }}</div><small class="text-sage">Administrateur</small></div>
+      </div>
+      <form method="post" action="{% url 'logout' %}">{% csrf_token %}
+        <button class="btn btn-sm btn-outline-light w-100"><i class="bi bi-box-arrow-right"></i> Déconnexion</button>
+      </form>
+    </div>
+  </aside>
+  <div class="sidebar-backdrop" id="sidebar-backdrop"></div>
+  <div class="main">
+    <header class="topbar">
+      <button class="btn btn-light d-lg-none" id="sidebar-toggle" aria-label="Menu"><i class="bi bi-list fs-5"></i></button>
+      <div class="topbar-search"></div>
+      <div class="language-switch" role="group" aria-label="Langue">
+        <button type="button" data-language="fr" aria-pressed="false">FR</button>
+        <button type="button" data-language="en" aria-pressed="false">EN</button>
+        <button type="button" data-language="ar" aria-pressed="false">AR</button>
+      </div>
+      <a href="{% url 'profile' %}" class="avatar text-decoration-none">{{ user.username|slice:":1"|upper }}</a>
+    </header>
+    <main class="content">
+      {% if messages %}{% for message in messages %}<div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">{{ message }}<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fermer"></button></div>{% endfor %}{% endif %}
+      <div class="page-header">
+        <div><h1>Bibliothécaires</h1><p class="text-muted mb-0">Gestion de l'équipe de la bibliothèque.</p></div>
+        <a href="{% url 'librarian_create' %}" class="btn btn-biblio"><i class="bi bi-plus-lg"></i> Ajouter un bibliothécaire</a>
+      </div>
+      <form method="get" class="filter-bar card-soft mb-3">
+        <input type="search" name="q" value="{{ q }}" class="form-control" placeholder="Nom, identifiant ou e-mail…">
+        <button class="btn btn-biblio">Rechercher</button>
+      </form>
+      <div class="card-soft p-2 table-responsive">
+        <table class="table table-biblio align-middle mb-0">
+          <thead><tr><th>Nom</th><th>Identifiant</th><th>E-mail</th><th>Compte</th><th></th></tr></thead>
+          <tbody>
+          {% for librarian in page_obj %}
+            <tr>
+              <td class="fw-semibold">{{ librarian.get_full_name|default:"—" }}</td>
+              <td>{{ librarian.username }}</td>
+              <td>{{ librarian.email|default:"—" }}</td>
+              <td>{% if librarian.is_active %}<span class="badge badge-available">Actif</span>{% else %}<span class="badge badge-returned">Désactivé</span>{% endif %}</td>
+              <td class="text-end text-nowrap">
+                <a href="{% url 'librarian_update' librarian.pk %}" class="btn btn-sm btn-outline-biblio" title="Modifier"><i class="bi bi-pencil"></i></a>
+                <a href="{% url 'librarian_delete' librarian.pk %}" class="btn btn-sm btn-outline-danger" title="Supprimer"><i class="bi bi-trash"></i></a>
+              </td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="5" class="text-center text-muted py-4">Aucun bibliothécaire.</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% if page_obj.has_other_pages %}
+      <nav class="mt-3" aria-label="Pagination">
+        {% if page_obj.has_previous %}<a class="btn btn-sm btn-outline-biblio" href="?page={{ page_obj.previous_page_number }}&q={{ q|urlencode }}">Précédent</a>{% endif %}
+        <span class="mx-2">{{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
+        {% if page_obj.has_next %}<a class="btn btn-sm btn-outline-biblio" href="?page={{ page_obj.next_page_number }}&q={{ q|urlencode }}">Suivant</a>{% endif %}
+      </nav>
+      {% endif %}
+    </main>
   </div>
 </div>
-{% include "partials/_pagination.html" %}
-{% endblock %}
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="{% static 'js/biblio.js' %}"></script>
+</body>
+</html>

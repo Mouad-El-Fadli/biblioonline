@@ -100,7 +100,7 @@ class ProfileForm(BootstrapFormMixin, forms.ModelForm):
 
 
 class ReaderUpdateForm(BootstrapFormMixin, forms.ModelForm):
-    """Modification d'un adhérent par le bibliothécaire."""
+    """Modification d'un adhérent par l'administrateur."""
 
     email = forms.EmailField(label="Adresse e-mail", required=True)
 
@@ -114,7 +114,7 @@ class ReaderUpdateForm(BootstrapFormMixin, forms.ModelForm):
 
 
 class LibrarianUpdateForm(ReaderUpdateForm):
-    """Modification d'un compte bibliothécaire."""
+    """Modification d'un compte bibliothécaire par un administrateur."""
 
     def __init__(self, *args, current_user=None, **kwargs):
         super().__init__(*args, **kwargs)
@@ -127,3 +127,13 @@ class LibrarianUpdateForm(ReaderUpdateForm):
         if self.current_user and self.instance.pk == self.current_user.pk and not is_active:
             raise forms.ValidationError("Vous ne pouvez pas désactiver votre propre compte.")
         return is_active
+
+
+class AdminUserRoleForm(BootstrapFormMixin, forms.Form):
+    ROLE_CHOICES = [
+        ("visitor", "Visiteur"),
+        ("librarian", "Bibliothécaire"),
+        ("admin", "Administrateur"),
+    ]
+
+    role = forms.ChoiceField(label="Rôle", choices=ROLE_CHOICES)

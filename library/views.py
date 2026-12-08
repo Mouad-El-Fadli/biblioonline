@@ -2,17 +2,28 @@ from django.contrib import messages
 from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
 from django.contrib.messages.views import SuccessMessageMixin
-from django.core.exceptions import PermissionDenied, ValidationError
+from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
 from django.db.models import Count, Q
 from django.db.models.deletion import ProtectedError
+from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse_lazy
+from django.utils import timezone
+from django.utils.text import slugify
 from django.utils.http import url_has_allowed_host_and_scheme
-from django.views.decorators.http import require_POST
+from django.views.decorators.http import require_GET, require_POST
 from django.views.generic import CreateView, DeleteView, ListView, UpdateView
 
-from accounts.permissions import READER_GROUP, LibrarianRequiredMixin, is_librarian, librarian_required
+from accounts.permissions import (
+    READER_GROUP,
+    AdminRequiredMixin,
+    admin_required,
+    is_admin,
+    is_librarian,
+    librarian_or_admin_required,
+    visitor_or_admin_required,
+)
 
 from .forms import AuthorForm, BookForm, CategoryForm, ImportBookForm, ImportSearchForm, LoanForm
 from .isbn import normalize_isbn
@@ -30,18 +41,22 @@ def paginate(request, queryset, per_page=10):
     return Paginator(queryset, per_page).get_page(request.GET.get("page"))
 
 
-def book_queryset():
-    return Book.objects.select_related("category").prefetch_related("authors")
+def book_queryset(*, include_unapproved=False):
+    books = Book.objects.select_related("category").prefetch_related("authors")
+    if not include_unapproved:
+        books = books.filter(review_status=Book.ReviewStatus.APPROVED)
+    return books
 
 
 # ======================================================== pages publiques
 
 def home(request):
+    approved_books = Book.objects.filter(review_status=Book.ReviewStatus.APPROVED)
     context = {
         "recent_books": book_queryset().order_by("-created_at")[:4],
-        "total_books": Book.objects.count(),
-        "total_authors": Author.objects.count(),
-        "total_categories": Category.objects.count(),
+        "total_books": approved_books.count(),
+        "total_authors": Author.objects.filter(books__review_status=Book.ReviewStatus.APPROVED).distinct().count(),
+        "total_categories": Category.objects.filter(books__review_status=Book.ReviewStatus.APPROVED).distinct().count(),
     }
     return render(request, "home.html", context)
 
@@ -75,7 +90,9 @@ def catalogue(request):
 
     context = {
         "page_obj": paginate(request, books, CATALOGUE_PAGE_SIZE),
-        "categories": Category.objects.all(),
+        "categories": Category.objects.filter(
+            books__review_status=Book.ReviewStatus.APPROVED
+        ).distinct(),
         "resource_types": Book.ResourceType.choices,
         "q": q, "selected_category": category,
         "selected_type": resource_type, "selected_availability": availability,
@@ -83,31 +100,43 @@ def catalogue(request):
     return render(request, "library/catalogue.html", context)
 
 
-# def book_detail(request, pk):
-#     book = get_object_or_404(book_queryset(), pk=pk)
-#     context = {"book": book}
-#     if is_librarian(request.user):
-#         context["active_loans"] = book.loans.active().select_related("user")
-#     return render(request, "library/book_detail.html", context)
-
-
 def book_detail(request, pk):
-    book = get_object_or_404(book_queryset(), pk=pk)
+    book = get_object_or_404(
+        book_queryset(include_unapproved=is_admin(request.user)),
+        pk=pk,
+    )
     context = {"book": book}
-    if is_librarian(request.user):
+    if is_admin(request.user):
         context["active_loans"] = book.loans.active().select_related("user")
     elif request.user.is_authenticated:
         context["my_active_loan"] = book.loans.active().filter(user=request.user).first()
     return render(request, "library/book_detail.html", context)
 
 
-@login_required
+@visitor_or_admin_required
+@require_GET
+def book_pdf(request, pk):
+    book = get_object_or_404(
+        book_queryset(include_unapproved=is_admin(request.user)),
+        pk=pk,
+    )
+    if not book.pdf_file:
+        raise Http404("Aucun fichier PDF n'est associé à ce livre.")
+    response = FileResponse(
+        book.pdf_file.open("rb"),
+        as_attachment=False,
+        filename=f"{slugify(book.title) or 'livre'}.pdf",
+        content_type="application/pdf",
+    )
+    response["X-Content-Type-Options"] = "nosniff"
+    return response
+
+
+@visitor_or_admin_required
 @require_POST
 def borrow(request, pk):
-    """Un lecteur emprunte un livre pour 14 jours."""
-    if is_librarian(request.user):
-        raise PermissionDenied
-    book = get_object_or_404(Book, pk=pk)
+    """Un visiteur emprunte un livre pour 14 jours."""
+    book = get_object_or_404(Book, pk=pk, review_status=Book.ReviewStatus.APPROVED)
     try:
         loan = borrow_book(request.user, book)
     except LoanError as error:
@@ -128,11 +157,12 @@ def borrow(request, pk):
 @login_required
 def dashboard(request):
     """Redirige chacun vers son tableau de bord selon son rôle."""
+    if is_admin(request.user):
+        return redirect("admin_dashboard")
     return redirect("librarian_dashboard" if is_librarian(request.user) else "reader_dashboard")
 
 
-@librarian_required
-def librarian_dashboard(request):
+def _staff_dashboard_context():
     refresh_overdue_statuses()
     stats = [
         {"label": "Total des ressources", "value": Book.objects.count(), "icon": "bi-collection"},
@@ -146,11 +176,100 @@ def librarian_dashboard(request):
         "recent_books": book_queryset().order_by("-created_at")[:4],
         "overdue_loans": Loan.objects.overdue().select_related("user", "book").order_by("due_date")[:5],
         "recent_loans": Loan.objects.select_related("user", "book")[:5],
+        "pending_submissions_count": Book.objects.filter(
+            review_status=Book.ReviewStatus.PENDING
+        ).count(),
+    }
+    return context
+
+
+@librarian_or_admin_required
+def librarian_dashboard(request):
+    submissions = Book.objects.filter(submitted_by__isnull=False).select_related(
+        "submitted_by", "category"
+    ).prefetch_related("authors")
+    context = {
+        "shared_submission_count": submissions.count(),
+        "pending_submission_count": submissions.filter(
+            review_status=Book.ReviewStatus.PENDING
+        ).count(),
+        "recent_submissions": submissions.order_by("-created_at")[:6],
     }
     return render(request, "library/librarian_dashboard.html", context)
 
 
-@login_required
+@admin_required
+def admin_dashboard(request):
+    return render(request, "library/admin_dashboard.html", _staff_dashboard_context())
+
+
+@librarian_or_admin_required
+def librarian_submissions(request):
+    submissions = Book.objects.filter(submitted_by__isnull=False).select_related(
+        "submitted_by", "category"
+    ).prefetch_related("authors")
+    status = request.GET.get("status", "")
+    if status in Book.ReviewStatus.values:
+        submissions = submissions.filter(review_status=status)
+    return render(
+        request,
+        "library/librarian_submissions.html",
+        {
+            "page_obj": paginate(request, submissions.order_by("-created_at"), 12),
+            "selected_status": status,
+            "review_statuses": Book.ReviewStatus.choices,
+        },
+    )
+
+
+@admin_required
+def admin_book_reviews(request):
+    books = Book.objects.filter(review_status=Book.ReviewStatus.PENDING).select_related(
+        "submitted_by", "category"
+    ).prefetch_related("authors")
+    pending_count = books.count()
+    return render(
+        request,
+        "library/admin_book_reviews.html",
+        {"page_obj": paginate(request, books.order_by("created_at"), 12), "pending_count": pending_count},
+    )
+
+
+@admin_required
+@require_POST
+def admin_book_review_action(request, pk):
+    book = get_object_or_404(Book, pk=pk)
+    if book.review_status != Book.ReviewStatus.PENDING:
+        messages.error(request, "Ce livre a déjà été examiné.")
+        return redirect("admin_book_reviews")
+    decision = request.POST.get("decision")
+    if decision not in {Book.ReviewStatus.APPROVED, Book.ReviewStatus.REJECTED}:
+        messages.error(request, "Décision de validation invalide.")
+        return redirect("admin_book_reviews")
+    book.review_status = decision
+    book.reviewed_by = request.user
+    book.reviewed_at = timezone.now()
+    book.rejection_reason = (
+        request.POST.get("rejection_reason", "").strip()
+        if decision == Book.ReviewStatus.REJECTED
+        else ""
+    )
+    book.save(
+        update_fields=[
+            "review_status",
+            "reviewed_by",
+            "reviewed_at",
+            "rejection_reason",
+        ]
+    )
+    if decision == Book.ReviewStatus.APPROVED:
+        messages.success(request, f"« {book.title} » est approuvé et visible dans le catalogue.")
+    else:
+        messages.success(request, f"« {book.title} » a été refusé.")
+    return redirect("admin_book_reviews")
+
+
+@visitor_or_admin_required
 def reader_dashboard(request):
     loans = Loan.objects.filter(user=request.user)
     active = loans.active().select_related("book").order_by("due_date")
@@ -170,28 +289,40 @@ def reader_dashboard(request):
 
 # ======================================================== gestion des livres
 
-@librarian_required
+@admin_required
 def manage_books(request):
-    books = book_queryset()
+    books = book_queryset(include_unapproved=True)
     q = request.GET.get("q", "").strip()
     if q:
         books = books.filter(
             Q(title__icontains=q) | Q(authors__last_name__icontains=q) | Q(isbn__icontains=normalize_isbn(q) or q)
         ).distinct()
-    return render(request, "library/book_manage.html", {"page_obj": paginate(request, books, 10), "q": q})
+    return render(request, "library/book_list.html", {"page_obj": paginate(request, books, 10), "q": q})
 
 
-@librarian_required
+@librarian_or_admin_required
 def book_create(request):
     form = BookForm(request.POST or None, request.FILES or None)
     if request.method == "POST" and form.is_valid():
+        form.instance.submitted_by = request.user
+        if is_admin(request.user):
+            form.instance.review_status = Book.ReviewStatus.APPROVED
+            form.instance.reviewed_by = request.user
+            form.instance.reviewed_at = timezone.now()
+        else:
+            form.instance.review_status = Book.ReviewStatus.PENDING
+            form.instance.reviewed_by = None
+            form.instance.reviewed_at = None
         book = form.save()
-        messages.success(request, f"Le livre « {book.title} » a été ajouté.")
-        return redirect("book_detail", pk=book.pk)
-    return render(request, "library/book_form.html", {"form": form, "page_title": "Ajouter un livre"})
+        if is_admin(request.user):
+            messages.success(request, f"« {book.title} » a été ajouté au catalogue.")
+            return redirect("book_detail", pk=book.pk)
+        messages.success(request, f"« {book.title} » a été envoyé à l'administrateur pour validation.")
+        return redirect("librarian_submissions")
+    return render(request, "library/book_create.html", {"form": form})
 
 
-@librarian_required
+@admin_required
 def book_update(request, pk):
     book = get_object_or_404(Book, pk=pk)
     form = BookForm(request.POST or None, request.FILES or None, instance=book)
@@ -203,10 +334,10 @@ def book_update(request, pk):
         else:
             messages.success(request, "Le livre a été modifié.")
             return redirect("book_detail", pk=book.pk)
-    return render(request, "library/book_form.html", {"form": form, "page_title": "Modifier le livre", "book": book})
+    return render(request, "library/book_update.html", {"form": form, "book": book})
 
 
-@librarian_required
+@admin_required
 def book_delete(request, pk):
     book = get_object_or_404(Book, pk=pk)
     if request.method == "POST":
@@ -217,7 +348,7 @@ def book_delete(request, pk):
             return redirect("book_detail", pk=pk)
         messages.success(request, "Le livre a été supprimé.")
         return redirect("manage_books")
-    return render(request, "library/book_confirm_delete.html", {"book": book})
+    return render(request, "library/book_delete.html", {"book": book})
 
 
 # ======================================================== auteurs et catégories
@@ -230,7 +361,7 @@ class DeleteMessageMixin:
         return super().form_valid(form)
 
 
-class AuthorListView(LibrarianRequiredMixin, ListView):
+class AuthorListView(AdminRequiredMixin, ListView):
     template_name = "library/author_list.html"
     context_object_name = "authors"
     paginate_by = 10
@@ -243,33 +374,30 @@ class AuthorListView(LibrarianRequiredMixin, ListView):
         return authors
 
 
-class AuthorCreateView(LibrarianRequiredMixin, SuccessMessageMixin, CreateView):
+class AuthorCreateView(AdminRequiredMixin, SuccessMessageMixin, CreateView):
     model = Author
     form_class = AuthorForm
-    template_name = "library/crud_form.html"
+    template_name = "library/author_create.html"
     success_url = reverse_lazy("author_list")
     success_message = "L'auteur a été ajouté."
-    extra_context = {"page_title": "Ajouter un auteur", "back_url": reverse_lazy("author_list")}
 
 
-class AuthorUpdateView(LibrarianRequiredMixin, SuccessMessageMixin, UpdateView):
+class AuthorUpdateView(AdminRequiredMixin, SuccessMessageMixin, UpdateView):
     model = Author
     form_class = AuthorForm
-    template_name = "library/crud_form.html"
+    template_name = "library/author_update.html"
     success_url = reverse_lazy("author_list")
     success_message = "L'auteur a été modifié."
-    extra_context = {"page_title": "Modifier l'auteur", "back_url": reverse_lazy("author_list")}
 
 
-class AuthorDeleteView(LibrarianRequiredMixin, DeleteMessageMixin, DeleteView):
+class AuthorDeleteView(AdminRequiredMixin, DeleteMessageMixin, DeleteView):
     model = Author
-    template_name = "library/crud_confirm_delete.html"
+    template_name = "library/author_delete.html"
     success_url = reverse_lazy("author_list")
     success_message = "L'auteur a été supprimé."
-    extra_context = {"back_url": reverse_lazy("author_list")}
 
 
-class CategoryListView(LibrarianRequiredMixin, ListView):
+class CategoryListView(AdminRequiredMixin, ListView):
     template_name = "library/category_list.html"
     context_object_name = "categories"
     paginate_by = 10
@@ -282,53 +410,48 @@ class CategoryListView(LibrarianRequiredMixin, ListView):
         return categories
 
 
-class CategoryCreateView(LibrarianRequiredMixin, SuccessMessageMixin, CreateView):
+class CategoryCreateView(AdminRequiredMixin, SuccessMessageMixin, CreateView):
     model = Category
     form_class = CategoryForm
-    template_name = "library/crud_form.html"
+    template_name = "library/category_create.html"
     success_url = reverse_lazy("category_list")
     success_message = "La catégorie a été ajoutée."
-    extra_context = {"page_title": "Ajouter une catégorie", "back_url": reverse_lazy("category_list")}
 
 
-class CategoryUpdateView(LibrarianRequiredMixin, SuccessMessageMixin, UpdateView):
+class CategoryUpdateView(AdminRequiredMixin, SuccessMessageMixin, UpdateView):
     model = Category
     form_class = CategoryForm
-    template_name = "library/crud_form.html"
+    template_name = "library/category_update.html"
     success_url = reverse_lazy("category_list")
     success_message = "La catégorie a été modifiée."
-    extra_context = {"page_title": "Modifier la catégorie", "back_url": reverse_lazy("category_list")}
 
 
-class CategoryDeleteView(LibrarianRequiredMixin, DeleteMessageMixin, DeleteView):
+class CategoryDeleteView(AdminRequiredMixin, DeleteMessageMixin, DeleteView):
     model = Category
-    template_name = "library/crud_confirm_delete.html"
+    template_name = "library/category_delete.html"
     success_url = reverse_lazy("category_list")
     success_message = "La catégorie a été supprimée (les livres associés restent dans le catalogue)."
-    extra_context = {"back_url": reverse_lazy("category_list")}
 
 
-# ======================================================== emprunts (bibliothécaire)
+# ======================================================== gestion des emprunts (administrateur)
 
-def _render_loans(request, loans, *, title, subtitle, mode, show_user):
+def _render_loans(request, loans, *, template_name):
     q = request.GET.get("q", "").strip()
     if q:
         search = Q(book__title__icontains=q)
-        if show_user:
-            search |= (
-                Q(user__username__icontains=q) | Q(user__first_name__icontains=q) | Q(user__last_name__icontains=q)
-            )
+        search |= (
+            Q(user__username__icontains=q) | Q(user__first_name__icontains=q) | Q(user__last_name__icontains=q)
+        )
         loans = loans.filter(search)
     context = {
         "page_obj": paginate(request, loans.select_related("user", "book"), 10),
-        "title": title, "subtitle": subtitle, "mode": mode,
-        "show_user": show_user, "can_return": show_user, "q": q,
+        "show_user": True, "can_return": True, "q": q,
         "status": request.GET.get("status", ""),
     }
-    return render(request, "library/loan_list.html", context)
+    return render(request, template_name, context)
 
 
-@librarian_required
+@admin_required
 def loan_list(request):
     refresh_overdue_statuses()
     loans = Loan.objects.all()
@@ -339,25 +462,23 @@ def loan_list(request):
         loans = loans.overdue()
     elif status == "returned":
         loans = loans.filter(return_date__isnull=False)
-    return _render_loans(request, loans, title="Emprunts", subtitle="Tous les emprunts de la bibliothèque.",
-                         mode="all", show_user=True)
+    return _render_loans(request, loans, template_name="library/loan_list.html")
 
 
-@librarian_required
+@admin_required
 def return_list(request):
-    return _render_loans(request, Loan.objects.active(), title="Retours",
-                         subtitle="Livres actuellement empruntés : enregistrez leur retour.",
-                         mode="returns", show_user=True)
+    return _render_loans(request, Loan.objects.active(), template_name="library/return_list.html")
 
 
-@librarian_required
+@admin_required
 def overdue_list(request):
     refresh_overdue_statuses()
-    return _render_loans(request, Loan.objects.overdue().order_by("due_date"), title="Emprunts en retard",
-                         subtitle="Échéance dépassée, livre non retourné.", mode="overdue", show_user=True)
+    return _render_loans(
+        request, Loan.objects.overdue().order_by("due_date"), template_name="library/overdue_list.html"
+    )
 
 
-@librarian_required
+@admin_required
 def loan_create(request):
     form = LoanForm(request.POST or None, initial={"book": request.GET.get("book")})
     if request.method == "POST" and form.is_valid():
@@ -368,10 +489,10 @@ def loan_create(request):
         else:
             messages.success(request, f"Emprunt enregistré : retour attendu le {loan.due_date:%d/%m/%Y}.")
             return redirect("loan_list")
-    return render(request, "library/loan_form.html", {"form": form})
+    return render(request, "library/loan_create.html", {"form": form})
 
 
-@librarian_required
+@admin_required
 @require_POST
 def loan_return(request, pk):
     try:
@@ -388,35 +509,35 @@ def loan_return(request, pk):
 
 # ======================================================== emprunts (lecteur)
 
-def _render_my_loans(request, loans, *, title, subtitle, mode):
+def _render_my_loans(request, loans, *, template_name):
     context = {
         "page_obj": paginate(request, loans.select_related("book"), 10),
-        "title": title, "subtitle": subtitle, "mode": mode, "show_user": False, "can_return": False,
+        "show_user": False, "can_return": False,
     }
-    return render(request, "library/loan_list.html", context)
+    return render(request, template_name, context)
 
 
-@login_required
+@visitor_or_admin_required
 def my_loans(request):
     loans = Loan.objects.filter(user=request.user).active().order_by("due_date")
-    return _render_my_loans(request, loans, title="Mes emprunts", subtitle="Livres actuellement empruntés.", mode="current")
+    return _render_my_loans(request, loans, template_name="library/my_loans.html")
 
 
-@login_required
+@visitor_or_admin_required
 def my_history(request):
     loans = Loan.objects.filter(user=request.user)
-    return _render_my_loans(request, loans, title="Historique", subtitle="Tous vos emprunts passés et en cours.", mode="history")
+    return _render_my_loans(request, loans, template_name="library/my_history.html")
 
 
-@login_required
+@visitor_or_admin_required
 def my_overdue(request):
     loans = Loan.objects.filter(user=request.user).overdue().order_by("due_date")
-    return _render_my_loans(request, loans, title="Mes retards", subtitle="Livres à rapporter au plus vite.", mode="overdue")
+    return _render_my_loans(request, loans, template_name="library/my_overdue.html")
 
 
 # ======================================================== importateur de livres
 
-@librarian_required
+@librarian_or_admin_required
 def import_search(request):
     """Étape 1 : recherche sur Internet. Rien n'est enregistré en base."""
     form = ImportSearchForm(request.GET or None)
@@ -438,9 +559,9 @@ def import_search(request):
     return render(request, "library/import_search.html", {"form": form, "results": results, "notes": notes})
 
 
-@librarian_required
+@librarian_or_admin_required
 def import_preview(request, index):
-    """Étape 2 : le bibliothécaire vérifie/modifie les informations puis confirme l'import."""
+    """Étape 2 : le personnel autorisé vérifie les informations puis confirme l'import."""
     results = request.session.get(IMPORT_SESSION_KEY, [])
     if not 0 <= index < len(results):
         messages.error(request, "Résultat introuvable : relancez la recherche.")
@@ -451,16 +572,30 @@ def import_preview(request, index):
     if request.method == "POST":
         form = ImportBookForm(request.POST)
         if form.is_valid():
+            admin_submission = is_admin(request.user)
             try:
-                book = import_book(form.cleaned_data)
+                book = import_book(
+                    form.cleaned_data,
+                    submitted_by=request.user,
+                    review_status=(
+                        Book.ReviewStatus.APPROVED
+                        if admin_submission
+                        else Book.ReviewStatus.PENDING
+                    ),
+                    reviewed_by=request.user if admin_submission else None,
+                    reviewed_at=timezone.now() if admin_submission else None,
+                )
             except DuplicateBookError as error:
                 duplicate = error.book
                 form.add_error(None, str(error))
             except ImportValidationError as error:
                 form.add_error(None, str(error))
             else:
-                messages.success(request, f"« {book.title} » a été importé dans le catalogue.")
-                return redirect("book_detail", pk=book.pk)
+                if admin_submission:
+                    messages.success(request, f"« {book.title} » a été importé dans le catalogue.")
+                    return redirect("book_detail", pk=book.pk)
+                messages.success(request, f"« {book.title} » a été envoyé à l'administrateur pour validation.")
+                return redirect("librarian_submissions")
     else:
         form = ImportBookForm(initial={
             "title": result["title"],
@@ -479,4 +614,4 @@ def import_preview(request, index):
         "form": form, "result": result, "duplicate": duplicate,
         "back_query": request.session.get("import_query", ""),
     }
-    return render(request, "library/import_form.html", context)
+    return render(request, "library/import_preview.html", context)

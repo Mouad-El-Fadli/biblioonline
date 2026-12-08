@@ -28,6 +28,8 @@ def borrow_book(user, book, days=DEFAULT_LOAN_DAYS):
         book = Book.objects.select_for_update().get(pk=book.pk)
     except Book.DoesNotExist:
         raise LoanError("Livre introuvable.")
+    if book.review_status != Book.ReviewStatus.APPROVED:
+        raise LoanError("Ce livre n'a pas encore été approuvé.")
     if book.available_quantity <= 0:
         raise LoanError("Ce livre n'est pas disponible.")
     if Loan.objects.active().filter(user=user, book=book).exists():

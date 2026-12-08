@@ -9,6 +9,7 @@ const translations = {
     "nav.logout": "Log out",
     "role.reader": "Reader",
     "menu.label": "Menu",
+    "account.label": "Account",
     "search.placeholder": "Search by book, author or ISBN…",
     "search.label": "Search",
     "language.label": "Language",
@@ -115,6 +116,7 @@ const translations = {
     "nav.logout": "تسجيل الخروج",
     "role.reader": "قارئ",
     "menu.label": "القائمة",
+    "account.label": "الحساب",
     "search.placeholder": "ابحث عن كتاب أو مؤلف أو رقم ISBN…",
     "search.label": "بحث",
     "language.label": "اللغة",
@@ -214,6 +216,54 @@ const translations = {
 };
 
 document.addEventListener("DOMContentLoaded", () => {
+  const publicNav = document.querySelector(".public-nav nav");
+  if (publicNav) {
+    const accountLinks = Array.from(publicNav.querySelectorAll(":scope > a")).slice(1);
+    const accountToggle = document.createElement("button");
+    const accountIcon = document.createElement("i");
+    const accountMenu = document.createElement("div");
+
+    accountToggle.type = "button";
+    accountToggle.className = "mobile-profile-toggle";
+    accountToggle.setAttribute("aria-label", "Compte");
+    accountToggle.setAttribute("data-i18n-aria-label", "account.label");
+    accountToggle.setAttribute("aria-expanded", "false");
+    accountToggle.setAttribute("aria-controls", "mobile-account-menu");
+    accountIcon.className = "bi bi-person-circle";
+    accountIcon.setAttribute("aria-hidden", "true");
+    accountToggle.append(accountIcon);
+
+    accountMenu.id = "mobile-account-menu";
+    accountMenu.className = "mobile-account-menu";
+    accountMenu.hidden = true;
+    accountLinks.forEach((link) => {
+      link.classList.add("mobile-account-source");
+      accountMenu.append(link.cloneNode(true));
+    });
+
+    publicNav.append(accountToggle, accountMenu);
+
+    function setAccountMenuOpen(open) {
+      accountMenu.hidden = !open;
+      accountToggle.setAttribute("aria-expanded", String(open));
+    }
+
+    accountToggle.addEventListener("click", () => {
+      setAccountMenuOpen(accountMenu.hidden);
+    });
+    document.addEventListener("click", (event) => {
+      if (!accountMenu.hidden && !accountMenu.contains(event.target) && event.target !== accountToggle && !accountToggle.contains(event.target)) {
+        setAccountMenuOpen(false);
+      }
+    });
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && !accountMenu.hidden) {
+        setAccountMenuOpen(false);
+        accountToggle.focus();
+      }
+    });
+  }
+
   const sidebar = document.getElementById("sidebar");
   const toggle = document.getElementById("sidebar-toggle");
   const backdrop = document.getElementById("sidebar-backdrop");

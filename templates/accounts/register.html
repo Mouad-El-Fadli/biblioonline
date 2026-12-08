@@ -1,28 +1,120 @@
-{% extends "base.html" %}
-{% block title %}Inscription{% endblock %}
-{% block body_class %}auth-page{% endblock %}
-{% block content %}
-<div class="auth-layout">
-  <section class="auth-story">
-    <a href="{% url 'home' %}" class="auth-brand"><i class="bi bi-book-half"></i> BIBLIO</a>
-    <div class="auth-story-copy">
-      <p class="eyebrow">Bibliothèque numérique</p>
-      <h1>Chaque livre ouvre une porte.</h1>
-      <p>Créez votre compte et profitez de toute la collection de la bibliothèque.</p>
+{% load static %}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0E3524">
+  <base href="/">
+  <title>Inscription · BIBLIO</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Arabic:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'css/auth.css' %}">
+</head>
+<body>
+  <div class="auth-shell is-register" data-auth-root data-auth-mode="register"
+       data-login-url="{% url 'login_alias' %}" data-register-url="{% url 'register_alias' %}"
+       data-current-login-url="{% url 'login' %}" data-current-register-url="{% url 'register' %}"
+       data-login-page-title="Connexion · BIBLIO" data-register-page-title="Inscription · BIBLIO">
+    <div class="language-switch auth-language-switch" role="group" aria-label="Langue" data-i18n-aria-label="language.label">
+      <button type="button" data-language="fr" aria-pressed="false">FR</button>
+      <button type="button" data-language="en" aria-pressed="false">EN</button>
+      <button type="button" data-language="ar" aria-pressed="false">AR</button>
     </div>
-    <div class="auth-story-mark"><i class="bi bi-book-half"></i><span>Lire, découvrir, partager.</span></div>
-  </section>
-  <section class="auth-main">
-    <a href="{% url 'home' %}" class="auth-back"><i class="bi bi-arrow-left"></i> Accueil</a>
-    <div class="card-soft auth-card">
-      <div class="mb-4"><p class="eyebrow">Rejoignez-nous</p><h2>Créer un compte</h2><p class="text-muted mb-0">Inscrivez-vous à la bibliothèque en quelques instants.</p></div>
-      <form method="post" novalidate>{% csrf_token %}
-        {% include "partials/_form_fields.html" %}
-        <button class="btn btn-biblio w-100">S'inscrire</button>
-      </form>
-      <p class="mt-4 mb-0 small">Déjà inscrit ? <a href="{% url 'login' %}">Connectez-vous</a></p>
+    <aside class="auth-brand-panel" aria-label="BIBLIO">
+      <a class="auth-brand" href="{% url 'home' %}">BIBLIO</a>
+      <div class="auth-brand-copy">
+        <p class="auth-eyebrow">Bibliothèque numérique</p>
+        <h2 class="auth-tagline">Votre bibliothèque,<br>partout avec vous.</h2>
+        <p class="auth-brand-note">Lire, découvrir et partager, où que vous soyez.</p>
       </div>
-    </section>
+      <img class="auth-leaf" src="{% static 'images/leaf.svg' %}" alt="" aria-hidden="true">
+    </aside>
+
+    <main class="auth-content">
+      <div class="auth-content-inner">
+        <a class="auth-home-link" href="{% url 'home' %}">← Accueil</a>
+        <header class="auth-heading">
+          <p class="auth-eyebrow">Bienvenue sur BIBLIO</p>
+          <h1 id="auth-title" data-auth-title data-login-copy="Connexion" data-register-copy="Créer un compte">Créer un compte</h1>
+          <p class="auth-subtitle" data-auth-subtitle
+             data-login-copy="Accédez à votre espace bibliothèque."
+             data-register-copy="Inscrivez-vous à la bibliothèque en quelques instants.">Inscrivez-vous à la bibliothèque en quelques instants.</p>
+        </header>
+
+        <div class="auth-form-stage" data-auth-stage>
+          <section class="auth-form-panel" data-auth-panel="login" data-active="false" aria-hidden="true" aria-labelledby="auth-title" inert>
+            <form class="auth-form" id="login-auth-form" method="post" action="{% url 'login_alias' %}" novalidate>
+              {% csrf_token %}
+              {{ login_form.non_field_errors }}
+              <div class="auth-field mb-3">
+                <label class="form-label" for="login_username">{{ login_form.username.label }}</label>
+                {{ login_form.username }}
+                {{ login_form.username.errors }}
+              </div>
+              <div class="auth-field mb-3">
+                <label class="form-label" for="login_password">{{ login_form.password.label }}</label>
+                {{ login_form.password }}
+                {{ login_form.password.errors }}
+              </div>
+              <input type="hidden" name="next" value="{{ next }}">
+              <button class="auth-submit" type="submit">Se connecter</button>
+              <p class="auth-switch-prompt">Pas encore de compte ? <a href="{% url 'register_alias' %}" data-auth-switch="register">Créer un compte</a></p>
+            </form>
+          </section>
+
+          <section class="auth-form-panel" data-auth-panel="register" data-active="true" aria-hidden="false" aria-labelledby="auth-title">
+            <form class="auth-form auth-register-form" id="register-auth-form" method="post" action="{% url 'register_alias' %}" novalidate>
+              {% csrf_token %}
+              {{ register_form.non_field_errors }}
+              <div class="auth-field mb-3">
+                <label class="form-label" for="register_username">{{ register_form.username.label }}</label>
+                {{ register_form.username }}
+                {{ register_form.username.errors }}
+              </div>
+              <div class="auth-field mb-3">
+                <label class="form-label" for="register_first_name">{{ register_form.first_name.label }}</label>
+                {{ register_form.first_name }}
+                {{ register_form.first_name.errors }}
+              </div>
+              <div class="auth-field mb-3">
+                <label class="form-label" for="register_last_name">{{ register_form.last_name.label }}</label>
+                {{ register_form.last_name }}
+                {{ register_form.last_name.errors }}
+              </div>
+              <div class="auth-field mb-3">
+                <label class="form-label" for="register_email">{{ register_form.email.label }}</label>
+                {{ register_form.email }}
+                {{ register_form.email.errors }}
+              </div>
+              <div class="auth-field mb-3">
+                <label class="form-label" for="register_password1">{{ register_form.password1.label }}</label>
+                {{ register_form.password1 }}
+                {{ register_form.password1.errors }}
+                <details class="form-text auth-password-guidance">
+                  <summary>Conseils pour le mot de passe</summary>
+                  {{ register_form.password1.help_text }}
+                </details>
+              </div>
+              <div class="auth-field mb-3">
+                <label class="form-label" for="register_password2">{{ register_form.password2.label }}</label>
+                {{ register_form.password2 }}
+                {{ register_form.password2.errors }}
+                <details class="form-text auth-password-guidance">
+                  <summary>Aide</summary>
+                  {{ register_form.password2.help_text }}
+                </details>
+              </div>
+              <button class="auth-submit" type="submit">S'inscrire</button>
+              <p class="auth-switch-prompt">Déjà inscrit ? <a href="{% url 'login_alias' %}" data-auth-switch="login">Se connecter</a></p>
+            </form>
+          </section>
+        </div>
+      </div>
+    </main>
   </div>
-</div>
-{% endblock %}
+  <script src="{% static 'js/auth.js' %}" defer></script>
+  <script src="{% static 'js/biblio.js' %}" defer></script>
+</body>
+</html>
