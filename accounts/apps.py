@@ -5,7 +5,7 @@ from django.db.models.signals import post_migrate
 def create_default_roles(sender, **kwargs):
     """Crée les groupes "Bibliothécaire" et "Lecteur" après chaque migrate.
 
-    Le groupe Bibliothécaire reçoit toutes les permissions Django de l'app library.
+    Le groupe Bibliothécaire reçoit toutes les permissions Django de l'app library
     """
     from django.apps import apps
     from django.contrib.auth.management import create_permissions

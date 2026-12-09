@@ -98,3 +98,5 @@ MESSAGE_TAGS = {message_constants.ERROR: "danger"}
 
 # Clé facultative : augmente les quotas de l'API Google Books
 GOOGLE_BOOKS_API_KEY = os.getenv("GOOGLE_BOOKS_API_KEY", "")
+
+ALLOWED_HOSTS = ['127.0.0.1', 'localhost', '*']
