@@ -121,17 +121,36 @@
         <dt class="col-sm-4" data-i18n="book.publication">Publication</dt><dd class="col-sm-8">{{ book.publication_date|date:"d/m/Y"|default:"—" }}</dd>
         <dt class="col-sm-4" data-i18n="book.copies">Exemplaires</dt><dd class="col-sm-8">{{ book.available_quantity }} disponible{{ book.available_quantity|pluralize }} sur {{ book.quantity }}</dd>
       </dl>
-      {% if book.description %}<p>{{ book.description|linebreaksbr }}</p>{% endif %}
-      <div class="d-flex flex-wrap gap-2">
-        {% if book.preview_link %}<a href="{{ book.preview_link }}" target="_blank" rel="noopener" class="btn btn-outline-biblio"><i class="bi bi-box-arrow-up-right"></i> <span data-i18n="book.preview">Aperçu</span></a>{% endif %}
-        {% if book.pdf_file %}
-          {% if user.is_authenticated and not is_librarian %}
-            <a href="{% url 'book_pdf' book.pk %}" target="_blank" rel="noopener" class="btn btn-outline-biblio"><i class="bi bi-file-earmark-pdf"></i> Lire le PDF</a>
-          {% elif not user.is_authenticated %}
-            <a href="{% url 'login' %}?next={% url 'book_pdf' book.pk %}" class="btn btn-outline-biblio">Connectez-vous pour lire le PDF</a>
+      {% if book.description %}
+      <section class="book-description mt-4" aria-label="Description du livre">
+        <h2 class="h5" data-i18n="book.description">Description</h2>
+        <p class="mb-0">{{ book.description|linebreaksbr }}</p>
+      </section>
+      {% endif %}
+      {% if book.pdf_file or book.preview_link %}
+      <section class="book-read-options mt-4" aria-label="Options de lecture">
+        <h2 class="h5" data-i18n="book.read_options">Options de lecture</h2>
+        <div class="d-flex flex-wrap gap-2">
+          {% if book.preview_link %}
+            <a href="{{ book.preview_link }}" target="_blank" rel="noopener" class="btn btn-outline-biblio">
+              <i class="bi bi-eye"></i> <span data-i18n="book.preview">Aperçu en ligne</span>
+            </a>
           {% endif %}
-        {% endif %}
-
+          {% if book.pdf_file %}
+            {% if user.is_authenticated and not is_librarian %}
+              <a href="{% url 'book_pdf' book.pk %}" target="_blank" rel="noopener" class="btn btn-biblio">
+                <i class="bi bi-file-earmark-pdf"></i> <span data-i18n="book.read_pdf">Lire le PDF</span>
+              </a>
+            {% elif not user.is_authenticated %}
+              <a href="{% url 'login' %}?next={% url 'book_pdf' book.pk %}" class="btn btn-biblio">
+                <i class="bi bi-box-arrow-in-right"></i> <span data-i18n="book.login_to_read_pdf">Connexion pour lire le PDF</span>
+              </a>
+            {% endif %}
+          {% endif %}
+        </div>
+      </section>
+      {% endif %}
+      <div class="d-flex flex-wrap gap-2">
         {% if user.is_authenticated and not is_librarian %}
           {% if my_active_loan %}
             <span class="badge badge-ongoing align-self-center"><span data-i18n="book.already_borrowed">Déjà emprunté : retour avant le</span> <time class="localized-date" datetime="{{ my_active_loan.due_date|date:'Y-m-d' }}">{{ my_active_loan.due_date|date:"d/m/Y" }}</time></span>

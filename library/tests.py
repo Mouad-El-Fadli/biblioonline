@@ -60,6 +60,30 @@ class LoanRulesTests(BaseTestCase):
         self.book.refresh_from_db()
         self.assertEqual(self.book.available_quantity, 1)
 
+    def test_borrow_redirects_to_pdf_when_book_has_one(self):
+        self.book.pdf_file = "book_pdfs/test.pdf"
+        self.book.save(update_fields=["pdf_file"])
+        self.client.force_login(self.reader)
+
+        response = self.client.post(reverse("borrow", args=[self.book.pk]))
+
+        self.assertRedirects(
+            response,
+            reverse("book_pdf", args=[self.book.pk]),
+            fetch_redirect_response=False,
+        )
+
+    def test_borrow_without_pdf_redirects_to_detail(self):
+        self.client.force_login(self.reader)
+
+        response = self.client.post(reverse("borrow", args=[self.book.pk]))
+
+        self.assertRedirects(
+            response,
+            reverse("book_detail", args=[self.book.pk]),
+            fetch_redirect_response=False,
+        )
+
     def test_cannot_borrow_unavailable_book(self):
         Book.objects.filter(pk=self.book.pk).update(available_quantity=0)
         with self.assertRaises(LoanError):
@@ -488,6 +512,37 @@ class CatalogueTests(BaseTestCase):
         category = Category.objects.create(name="Informatique")
         for i in range(10):
             Book.objects.create(title=f"Python volume {i}", quantity=1, available_quantity=1, category=category)
+
+    def test_book_cards_link_to_the_complete_detail_page(self):
+        book = Book.objects.get(title="Python volume 0")
+        detail_url = reverse("book_detail", args=[book.pk])
+        response = self.client.get(reverse("catalogue"))
+        self.assertContains(response, f'href="{detail_url}" class="book-card-link"')
+        self.assertContains(response, f'aria-label="Voir les informations de {book.title}"')
+
+    def test_detail_page_displays_book_information(self):
+        book = Book.objects.get(title="Python volume 0")
+        book.description = "Guide pratique pour apprendre Python."
+        book.publisher = "Éditions Exemple"
+        book.save()
+        response = self.client.get(reverse("book_detail", args=[book.pk]))
+        self.assertContains(response, book.title)
+        self.assertContains(response, book.description)
+        self.assertContains(response, book.publisher)
+        self.assertContains(response, "Description")
+
+    def test_detail_page_offers_pdf_and_preview_read_options(self):
+        book = Book.objects.get(title="Python volume 0")
+        book.preview_link = "https://example.com/preview"
+        book.pdf_file = "book_pdfs/test.pdf"
+        book.save(update_fields=["preview_link", "pdf_file"])
+
+        self.client.force_login(self.reader)
+        response = self.client.get(reverse("book_detail", args=[book.pk]))
+
+        self.assertContains(response, "Options de lecture")
+        self.assertContains(response, "Lire le PDF")
+        self.assertContains(response, "Aperçu en ligne")
 
     def test_catalogue_uses_category_chips_without_category_cards(self):
         response = self.client.get(reverse("catalogue"))

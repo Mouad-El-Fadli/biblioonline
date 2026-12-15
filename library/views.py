@@ -141,9 +141,12 @@ def borrow(request, pk):
         loan = borrow_book(request.user, book)
     except LoanError as error:
         messages.error(request, str(error))
+        return redirect("book_detail", pk=pk)
     else:
         messages.success(request, f"Emprunt confirmé : à rendre avant le {loan.due_date:%d/%m/%Y}.")
-    return redirect("book_detail", pk=pk)
+        if book.pdf_file:
+            return redirect("book_pdf", pk=pk)
+        return redirect("book_detail", pk=pk)
 
 
 
