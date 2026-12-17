@@ -1,7 +1,7 @@
 # BIBLIO — Gestion de bibliothèque numérique (Django + PostgreSQL)
 
 Application web de gestion d'une bibliothèque : catalogue, auteurs, catégories, adhérents, emprunts/retours,
-retards, rôles (bibliothécaire / lecteur) et import de livres depuis Google Books et Open Library.
+retards, rôles (administrateur / bibliothécaire / visiteur) et import de livres depuis Google Books et Open Library.
 
 ## 1. Installation
 
@@ -34,7 +34,7 @@ Copie `.env.example` en `.env` et remplis `SECRET_KEY` et `DB_PASSWORD`
 ```bash
 python manage.py migrate            # crée les tables + les groupes Bibliothécaire / Lecteur
 python manage.py seed_demo          # (facultatif) données de démonstration
-python manage.py createsuperuser    # un superutilisateur est automatiquement bibliothécaire
+python manage.py createsuperuser    # crée le compte Administrateur
 python manage.py runserver
 ```
 
@@ -48,7 +48,7 @@ Comptes de démonstration (mot de passe `Biblio@2026`) : `bibliothecaire`, `lect
 python manage.py test
 ```
 
-40 tests : règles d'emprunt, retards, permissions, catalogue/pagination, import et doublons, comptes.
+Les tests couvrent les rôles et permissions, les règles d'emprunt, le catalogue, les imports et les comptes.
 
 ## 6. Architecture (à expliquer à l'oral)
 
@@ -61,10 +61,18 @@ python manage.py test
 | `library/services/book_importer.py` | normalisation, doublons (ISBN puis titre+auteur), enregistrement |
 | `library/services/loans.py` | règles d'emprunt/retour dans des transactions (`select_for_update`) |
 | `library/views.py` | vues : catalogue, tableaux de bord, CRUD, emprunts, importateur |
-| `templates/` | `base.html` (sidebar), pages et composants réutilisables (`partials/`) |
+| `templates/` | Un document HTML autonome par page, avec sa propre structure et son contenu |
 
-**Rôles** : deux groupes créés automatiquement après `migrate` (signal `post_migrate`).
-`librarian_required` / `LibrarianRequiredMixin` protègent les pages de gestion (erreur 403 pour un lecteur).
+**Rôles et validation des livres** :
+
+- **Visiteur** : consulte le catalogue et gère ses propres emprunts.
+- **Bibliothécaire** : ajoute ou importe des livres et consulte les soumissions partagées. Toute nouvelle soumission reste masquée du catalogue jusqu'à sa validation.
+- **Administrateur** : dispose de tous les accès, approuve ou refuse les livres, et gère les comptes et leurs rôles depuis l'espace Administration.
+
+Les groupes Bibliothécaire et Lecteur (rôle Visiteur dans l'interface) sont créés automatiquement après `migrate`.
+Les administrateurs sont les super-utilisateurs Django. Les livres refusés sont conservés et restent masqués.
+Un compte avec un historique d'emprunts est désactivé plutôt que supprimé afin de préserver cet historique.
+Les bibliothécaires peuvent saisir librement auteurs et catégories lors d'une soumission. Les PDF (20 Mo maximum) sont stockés hors du répertoire public et accessibles aux visiteurs uniquement après approbation.
 
 **Retards** : un prêt est en retard si `due_date < aujourd'hui` et `return_date` vide
 (`Loan.objects.overdue()`). Le statut affiché est calculé en temps réel.
@@ -78,5 +86,5 @@ Voici les comptes de démonstration prêts à l'emploi (créés par seed_demo.py
 | Identifiant | Mot de passe | Rôle |
 | --- | --- | --- |
 | `bibliothecaire` | `Biblio@2026` | Bibliothécaire (Salma Bennani) |
-| `lecteur1` | `Biblio@2026` | Lecteur (Youssef El Idrissi) |
-| `lecteur2` | `Biblio@2026` | Lecteur (Meryem Alaoui) |
+| `lecteur1` | `Biblio@2026` | Visiteur (Youssef El Idrissi) |
+| `lecteur2` | `Biblio@2026` | Visiteur (Meryem Alaoui) |

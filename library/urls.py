@@ -6,13 +6,22 @@ urlpatterns = [
     path("", views.home, name="home"),
     path("catalogue/", views.catalogue, name="catalogue"),
     path("livres/<int:pk>/", views.book_detail, name="book_detail"),
+    path("livres/<int:pk>/pdf/", views.book_pdf, name="book_pdf"),
 
     path("livres/<int:pk>/emprunter/", views.borrow, name="borrow"),
 
     # Tableaux de bord
     path("tableau-de-bord/", views.dashboard, name="dashboard"),
+    path("tableau-de-bord/administrateur/", views.admin_dashboard, name="admin_dashboard"),
     path("tableau-de-bord/bibliothecaire/", views.librarian_dashboard, name="librarian_dashboard"),
     path("tableau-de-bord/lecteur/", views.reader_dashboard, name="reader_dashboard"),
+    path("gestion/soumissions/", views.librarian_submissions, name="librarian_submissions"),
+    path("administration/livres/a-valider/", views.admin_book_reviews, name="admin_book_reviews"),
+    path(
+        "administration/livres/<int:pk>/decision/",
+        views.admin_book_review_action,
+        name="admin_book_review_action",
+    ),
     # Gestion des livres
     path("gestion/livres/", views.manage_books, name="manage_books"),
     path("gestion/livres/ajouter/", views.book_create, name="book_create"),
@@ -28,7 +37,7 @@ urlpatterns = [
     path("gestion/categories/ajouter/", views.CategoryCreateView.as_view(), name="category_create"),
     path("gestion/categories/<int:pk>/modifier/", views.CategoryUpdateView.as_view(), name="category_update"),
     path("gestion/categories/<int:pk>/supprimer/", views.CategoryDeleteView.as_view(), name="category_delete"),
-    # Emprunts (bibliothécaire)
+    # Gestion des emprunts (administrateur)
     path("gestion/emprunts/", views.loan_list, name="loan_list"),
     path("gestion/emprunts/nouveau/", views.loan_create, name="loan_create"),
     path("gestion/emprunts/<int:pk>/retour/", views.loan_return, name="loan_return"),

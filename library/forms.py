@@ -8,6 +8,7 @@ from accounts.permissions import READER_GROUP
 
 from .isbn import is_valid_isbn, normalize_isbn
 from .models import Author, Book, Category
+from .services.book_importer import get_or_create_author, get_or_create_category
 
 User = get_user_model()
 
@@ -56,18 +57,73 @@ class CategoryForm(BootstrapFormMixin, forms.ModelForm):
 class BookForm(BootstrapFormMixin, forms.ModelForm):
     """Ajout / modification d'un livre. La quantité disponible est calculée automatiquement."""
 
+    author_names = forms.CharField(
+        label="Auteur(s)",
+        required=False,
+        max_length=500,
+        help_text="Saisissez un ou plusieurs noms, séparés par des virgules. Les nouveaux auteurs seront créés.",
+    )
+    category_name = forms.CharField(
+        label="Catégorie",
+        required=False,
+        max_length=100,
+        help_text="Une nouvelle catégorie sera créée si elle n'existe pas déjà.",
+    )
+
     class Meta:
         model = Book
         fields = (
-            "title", "authors", "category", "isbn", "publication_date", "publisher",
-            "resource_type", "quantity", "description", "cover", "cover_url", "preview_link",
+            "title", "isbn", "publication_date", "publisher", "resource_type",
+            "quantity", "description", "cover", "cover_url", "preview_link", "pdf_file",
         )
         widgets = {
             "publication_date": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
             "description": forms.Textarea(attrs={"rows": 4}),
-            "authors": forms.SelectMultiple(attrs={"size": 6}),
+            "pdf_file": forms.FileInput,
         }
-        help_texts = {"authors": "Maintenez Ctrl (ou Cmd) pour en sélectionner plusieurs."}
+        help_texts = {
+            "pdf_file": "PDF uniquement, 20 Mo maximum. Les visiteurs pourront l'ouvrir après approbation."
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.order_fields(
+            [
+                "title",
+                "author_names",
+                "category_name",
+                "isbn",
+                "publication_date",
+                "publisher",
+                "resource_type",
+                "quantity",
+                "description",
+                "cover",
+                "cover_url",
+                "preview_link",
+                "pdf_file",
+            ]
+        )
+        if self.instance.pk:
+            self.initial.setdefault("author_names", self.instance.author_names)
+            self.initial.setdefault(
+                "category_name",
+                self.instance.category.name if self.instance.category else "",
+            )
+
+    def clean_author_names(self):
+        names = [name.strip() for name in self.cleaned_data["author_names"].split(",")]
+        normalized_names = []
+        seen = set()
+        for name in names:
+            name = " ".join(name.split())
+            if name and name.casefold() not in seen:
+                normalized_names.append(name)
+                seen.add(name.casefold())
+        return ", ".join(normalized_names)
+
+    def clean_category_name(self):
+        return " ".join(self.cleaned_data["category_name"].split())
 
     def clean_isbn(self):
         return normalize_isbn(self.cleaned_data.get("isbn")) or None
@@ -83,6 +139,18 @@ class BookForm(BootstrapFormMixin, forms.ModelForm):
                     f"{borrowed} exemplaire(s) sont actuellement empruntés : la quantité ne peut pas être inférieure."
                 )
         return quantity
+
+    def _save_m2m(self):
+        super()._save_m2m()
+        self.instance.category = get_or_create_category(self.cleaned_data["category_name"])
+        self.instance.save(update_fields=["category"])
+
+        authors = [
+            get_or_create_author(name)
+            for name in self.cleaned_data["author_names"].split(",")
+            if name.strip()
+        ]
+        self.instance.authors.set(authors)
 
     def _post_clean(self):
         # Recalcule available_quantity avant Book.clean() pour permettre la baisse de quantité.
@@ -111,7 +179,7 @@ class BookForm(BootstrapFormMixin, forms.ModelForm):
                 borrowed = 0
             book.available_quantity = book.quantity - borrowed
             book.save()
-            self.save_m2m()
+            self._save_m2m()
         return book
 
 
@@ -130,7 +198,10 @@ class LoanForm(BootstrapFormMixin, forms.Form):
         self.fields["reader"].queryset = User.objects.filter(
             groups__name=READER_GROUP, is_active=True
         ).order_by("last_name", "username")
-        self.fields["book"].queryset = Book.objects.filter(available_quantity__gt=0).order_by("title")
+        self.fields["book"].queryset = Book.objects.filter(
+            review_status=Book.ReviewStatus.APPROVED,
+            available_quantity__gt=0,
+        ).order_by("title")
 
 
 class ImportSearchForm(BootstrapFormMixin, forms.Form):

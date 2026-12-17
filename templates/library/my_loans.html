@@ -1,0 +1,188 @@
+{% load static %}<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mes emprunts · BIBLIO</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Noto+Sans+Arabic:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
+  <link href="{% static 'css/biblio.css' %}" rel="stylesheet">
+</head>
+<body class="">
+<div class="app {% if user.is_authenticated %}app-auth{% endif %}">
+
+{% if user.is_authenticated %}
+  {% with current=request.resolver_match.url_name %}
+  <aside class="sidebar" id="sidebar">
+    <a href="{% url 'dashboard' %}" class="sidebar-brand"><i class="bi bi-book-half"></i><span>BIBLIO</span></a>
+    <nav class="sidebar-nav">
+      {% if is_admin %}
+        <a href="{% url dashboard_url_name %}" class="{% if dashboard_active %}active{% endif %}"><i class="bi bi-grid-1x2"></i> <span data-i18n="{{ dashboard_label_key }}">{{ dashboard_label }}</span></a>
+        <a href="{% url 'catalogue' %}" class="{% if current == 'catalogue' or current == 'book_detail' %}active{% endif %}"><i class="bi bi-book"></i> Catalogue</a>
+        <a href="{% url 'manage_books' %}" class="{% if current == 'manage_books' or current == 'book_create' or current == 'book_update' or current == 'book_delete' %}active{% endif %}"><i class="bi bi-journal-bookmark"></i> Gestion des livres</a>
+        <a href="{% url 'import_search' %}" class="{% if current == 'import_search' or current == 'import_preview' %}active{% endif %}"><i class="bi bi-cloud-download"></i> Importer des livres</a>
+        <a href="{% url 'loan_list' %}" class="{% if current == 'loan_list' or current == 'loan_create' or current == 'return_list' or current == 'overdue_list' %}active{% endif %}"><i class="bi bi-arrow-left-right"></i> Emprunts</a>
+        <a href="{% url 'reader_list' %}" class="{% if current == 'reader_list' or current == 'reader_create' or current == 'reader_detail' or current == 'reader_update' or current == 'reader_delete' %}active{% endif %}"><i class="bi bi-people"></i> Adhérents</a>
+        <a href="{% url 'author_list' %}" class="{% if current == 'author_list' or current == 'author_create' or current == 'author_update' or current == 'author_delete' %}active{% endif %}"><i class="bi bi-feather"></i> Auteurs</a>
+        <a href="{% url 'category_list' %}" class="{% if current == 'category_list' or current == 'category_create' or current == 'category_update' or current == 'category_delete' %}active{% endif %}"><i class="bi bi-tags"></i> Catégories</a>
+        <a href="{% url 'admin_book_reviews' %}" class="{% if current == 'admin_book_reviews' %}active{% endif %}"><i class="bi bi-inboxes"></i> Livres à valider</a>
+        <a href="{% url 'admin_user_list' %}" class="{% if current == 'admin_user_list' or current == 'admin_user_update_role' %}active{% endif %}"><i class="bi bi-person-gear"></i> Utilisateurs et rôles</a>
+        <a href="{% url 'profile' %}" class="{% if current == 'profile' or current == 'password_change' %}active{% endif %}"><i class="bi bi-gear"></i> Paramètres</a>
+      {% elif is_librarian %}
+        <a href="{% url 'librarian_dashboard' %}" class="{% if current == 'librarian_dashboard' %}active{% endif %}"><i class="bi bi-grid-1x2"></i> Tableau de bord</a>
+        <a href="{% url 'catalogue' %}" class="{% if current == 'catalogue' or current == 'book_detail' %}active{% endif %}"><i class="bi bi-book"></i> Catalogue</a>
+        <a href="{% url 'book_create' %}" class="{% if current == 'book_create' %}active{% endif %}"><i class="bi bi-plus-square"></i> Ajouter un livre</a>
+        <a href="{% url 'import_search' %}" class="{% if current == 'import_search' or current == 'import_preview' %}active{% endif %}"><i class="bi bi-cloud-download"></i> Importer un livre</a>
+        <a href="{% url 'librarian_submissions' %}" class="{% if current == 'librarian_submissions' %}active{% endif %}"><i class="bi bi-inboxes"></i> Soumissions partagées{% if pending_submissions_count %} <span class="badge bg-warning text-dark ms-1">{{ pending_submissions_count }}</span>{% endif %}</a>
+        <a href="{% url 'profile' %}" class="{% if current == 'profile' or current == 'password_change' %}active{% endif %}"><i class="bi bi-person"></i> Profil</a>
+      {% else %}
+        <a href="{% url 'reader_dashboard' %}" class="{% if current == 'reader_dashboard' %}active{% endif %}"><i class="bi bi-grid-1x2"></i> <span data-i18n="nav.dashboard">Tableau de bord</span></a>
+        <a href="{% url 'catalogue' %}" class="{% if current == 'catalogue' or current == 'book_detail' %}active{% endif %}"><i class="bi bi-book"></i> <span data-i18n="nav.catalogue">Catalogue</span></a>
+        <a href="{% url 'my_loans' %}" class="{% if current == 'my_loans' %}active{% endif %}"><i class="bi bi-bookmark-check"></i> <span data-i18n="nav.loans">Mes emprunts</span></a>
+        <a href="{% url 'my_history' %}" class="{% if current == 'my_history' %}active{% endif %}"><i class="bi bi-clock-history"></i> <span data-i18n="nav.history">Historique</span></a>
+        <a href="{% url 'my_overdue' %}" class="{% if current == 'my_overdue' %}active{% endif %}"><i class="bi bi-exclamation-triangle"></i> <span data-i18n="nav.overdue">Mes retards</span>{% if overdue_count %} <span class="badge badge-late ms-1">{{ overdue_count }}</span>{% endif %}</a>
+        <a href="{% url 'profile' %}" class="{% if current == 'profile' or current == 'password_change' %}active{% endif %}"><i class="bi bi-person"></i> <span data-i18n="nav.profile">Profil</span></a>
+      {% endif %}
+    </nav>
+    <div class="sidebar-footer">
+      <div class="d-flex align-items-center gap-2 mb-3">
+        <div class="avatar">{{ user.username|slice:":1"|upper }}</div>
+        <div class="lh-sm">
+          <div class="fw-semibold">{{ user.get_full_name|default:user.username }}</div>
+          <small class="text-sage"><span data-i18n="{{ role_i18n_key }}">{{ role_label }}</span></small>
+        </div>
+      </div>
+      <form method="post" action="{% url 'logout' %}">{% csrf_token %}
+        <button class="btn btn-sm btn-outline-light w-100"><i class="bi bi-box-arrow-right"></i> <span data-i18n="nav.logout">Déconnexion</span></button>
+      </form>
+    </div>
+  </aside>
+  <div class="sidebar-backdrop" id="sidebar-backdrop"></div>
+  {% endwith %}
+{% endif %}
+
+<div class="main">
+  {% if user.is_authenticated %}
+  <header class="topbar">
+    <button class="btn btn-light d-lg-none" id="sidebar-toggle" aria-label="Menu" data-i18n-aria-label="menu.label"><i class="bi bi-list fs-5"></i></button>
+    <form method="get" action="{% url 'catalogue' %}" class="topbar-search">
+      <i class="bi bi-search"></i>
+      <input type="search" name="q" value="{{ q|default:'' }}" placeholder="Rechercher un livre, un auteur, un ISBN…" aria-label="Recherche" data-i18n-placeholder="search.placeholder" data-i18n-aria-label="search.label">
+    </form>
+    <div class="language-switch" role="group" aria-label="Langue" data-i18n-aria-label="language.label">
+      <button type="button" data-language="fr" aria-pressed="false">FR</button>
+      <button type="button" data-language="en" aria-pressed="false">EN</button>
+      <button type="button" data-language="ar" aria-pressed="false">AR</button>
+    </div>
+    {% if show_overdue_bell %}<a class="bell" href="{% if is_admin %}{% url 'overdue_list' %}{% else %}{% url 'my_overdue' %}{% endif %}" title="Emprunts en retard" data-i18n-title="nav.overdue">
+      <i class="bi bi-bell"></i>{% if overdue_count %}<span class="bell-count">{{ overdue_count }}</span>{% endif %}
+    </a>{% endif %}
+    <a href="{% url 'profile' %}" class="avatar text-decoration-none" title="Mon profil">{{ user.username|slice:":1"|upper }}</a>
+  </header>
+  {% else %}
+  <header class="public-nav">
+    <a href="{% url 'home' %}" class="sidebar-brand text-forest"><i class="bi bi-book-half"></i><span>BIBLIO</span></a>
+    <nav class="d-flex align-items-center gap-3">
+    <div class="language-switch" role="group" aria-label="Langue" data-i18n-aria-label="language.label">
+      <button type="button" data-language="fr" aria-pressed="false">FR</button>
+      <button type="button" data-language="en" aria-pressed="false">EN</button>
+      <button type="button" data-language="ar" aria-pressed="false">AR</button>
+    </div>
+      <a href="{% url 'catalogue' %}" class="text-decoration-none text-forest">Catalogue</a>
+      <a href="{% url 'login' %}" class="btn btn-outline-biblio btn-sm">Connexion</a>
+      <a href="{% url 'register' %}" class="btn btn-biblio btn-sm">Inscription</a>
+    </nav>
+  </header>
+  {% endif %}
+
+  <main class="content">
+    {% if messages %}
+      {% for message in messages %}
+      <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+        {{ message }}<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fermer"></button>
+      </div>
+      {% endfor %}
+    {% endif %}
+    
+<div class="page-header">
+  <div>
+    <h1><span data-i18n="nav.loans">Mes emprunts</span></h1>
+    <p class="text-muted mb-0"><span data-i18n="loans.current_subtitle">Vos livres actuellement empruntés.</span></p>
+  </div>
+</div>
+<ul class="nav nav-pills tabs-biblio mb-3">
+  <li class="nav-item"><a class="nav-link active" href="{% url 'my_loans' %}" data-i18n="loans.tab_current">En cours</a></li>
+  <li class="nav-item"><a class="nav-link" href="{% url 'my_history' %}" data-i18n="loans.tab_history">Historique</a></li>
+  <li class="nav-item"><a class="nav-link" href="{% url 'my_overdue' %}" data-i18n="loans.tab_overdue">En retard</a></li>
+</ul>
+<div class="card-soft p-3">
+  {% with loans=page_obj show_user=False can_return=False %}
+<div class="table-responsive">
+  <table class="table table-biblio align-middle mb-0">
+    <thead>
+      <tr>
+        <th>{% if show_user %}Livre{% else %}<span data-i18n="loan.book">Livre</span>{% endif %}</th>{% if show_user %}<th>Adhérent</th>{% endif %}
+        <th>{% if show_user %}Emprunté le{% else %}<span data-i18n="loan.borrowed_on">Emprunté le</span>{% endif %}</th>
+        <th>{% if show_user %}Échéance{% else %}<span data-i18n="loan.due_date">Échéance</span>{% endif %}</th>
+        <th>{% if show_user %}Retour{% else %}<span data-i18n="loan.return_date">Retour</span>{% endif %}</th>
+        <th>{% if show_user %}Statut{% else %}<span data-i18n="loan.status">Statut</span>{% endif %}</th>{% if can_return %}<th></th>{% endif %}
+      </tr>
+    </thead>
+    <tbody>
+      {% for loan in loans %}
+      <tr>
+        <td><a href="{% url 'book_detail' loan.book.pk %}" class="fw-semibold text-decoration-none text-forest">{{ loan.book.title }}</a></td>
+        {% if show_user %}<td><a href="{% url 'reader_detail' loan.user.pk %}" class="text-decoration-none text-forest">{{ loan.user.get_full_name|default:loan.user.username }}</a></td>{% endif %}
+        <td><time class="localized-date" datetime="{{ loan.borrow_date|date:'Y-m-d' }}">{{ loan.borrow_date|date:"d/m/Y" }}</time></td>
+        <td><time class="localized-date" datetime="{{ loan.due_date|date:'Y-m-d' }}">{{ loan.due_date|date:"d/m/Y" }}</time></td>
+        <td>{% if loan.return_date %}<time class="localized-date" datetime="{{ loan.return_date|date:'Y-m-d' }}">{{ loan.return_date|date:"d/m/Y" }}</time>{% else %}—{% endif %}</td>
+        <td><span class="badge {{ loan.badge_class }}"{% if not show_user %} data-i18n="{% if loan.return_date %}loan.returned{% elif loan.days_late %}loan.overdue{% else %}loan.ongoing{% endif %}"{% endif %}>{{ loan.status_label }}</span>{% if loan.days_late %} <small class="text-danger">+{{ loan.days_late }} j</small>{% endif %}</td>
+        {% if can_return %}
+        <td class="text-end">
+          {% if not loan.return_date %}
+          <form method="post" action="{% url 'loan_return' loan.pk %}">{% csrf_token %}
+            <input type="hidden" name="next" value="{{ request.get_full_path }}">
+            <button class="btn btn-sm btn-outline-biblio">Enregistrer le retour</button>
+          </form>
+          {% endif %}
+        </td>
+        {% endif %}
+      </tr>
+      {% empty %}
+      <tr><td colspan="{% if show_user and can_return %}7{% elif show_user or can_return %}6{% else %}5{% endif %}" class="text-center text-muted py-4"><span data-i18n="loan.empty">Aucun emprunt.</span></td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% endwith %}
+</div>
+{% if page_obj.has_other_pages %}
+<nav aria-label="Pagination" class="mt-4">
+  <ul class="pagination justify-content-center flex-wrap">
+    {% if page_obj.has_previous %}
+      <li class="page-item"><a class="page-link" href="{% querystring page=page_obj.previous_page_number %}">Précédent</a></li>
+    {% else %}
+      <li class="page-item disabled"><span class="page-link">Précédent</span></li>
+    {% endif %}
+    {% for num in page_obj.paginator.page_range %}
+      <li class="page-item {% if num == page_obj.number %}active{% endif %}"><a class="page-link" href="{% querystring page=num %}">{{ num }}</a></li>
+    {% endfor %}
+    {% if page_obj.has_next %}
+      <li class="page-item"><a class="page-link" href="{% querystring page=page_obj.next_page_number %}">Suivant</a></li>
+    {% else %}
+      <li class="page-item disabled"><span class="page-link">Suivant</span></li>
+    {% endif %}
+  </ul>
+</nav>
+{% endif %}
+
+
+  </main>
+</div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="{% static 'js/biblio.js' %}"></script>
+</body>
+</html>

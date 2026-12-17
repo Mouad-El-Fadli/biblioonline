@@ -21,6 +21,7 @@ class BookAdmin(admin.ModelAdmin):
     list_filter = ("category", "resource_type")
     search_fields = ("title", "isbn", "authors__last_name")
     filter_horizontal = ("authors",)
+    exclude = ("pdf_file",)
 
 
 @admin.register(Loan)

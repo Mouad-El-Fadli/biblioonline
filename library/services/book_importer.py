@@ -177,11 +177,19 @@ def download_cover(url, title):
     return name, ContentFile(response.content)
 
 
-def import_book(data):
+def import_book(
+    data,
+    *,
+    submitted_by=None,
+    review_status=Book.ReviewStatus.APPROVED,
+    reviewed_by=None,
+    reviewed_at=None,
+):
     """Enregistre un livre confirmé par le bibliothécaire.
 
     `data` contient : title, authors (liste de noms), description, isbn, publication_date,
     publisher, category (nom), cover_url, preview_link, resource_type, quantity.
+    Review metadata is supplied by the view so submissions have the right visibility from creation.
     """
     title = clean_text(data.get("title"))
     if not title:
@@ -224,6 +232,10 @@ def import_book(data):
                 preview_link=data.get("preview_link", ""),
                 quantity=quantity,
                 available_quantity=quantity,
+                submitted_by=submitted_by,
+                review_status=review_status,
+                reviewed_by=reviewed_by,
+                reviewed_at=reviewed_at,
             )
             book.authors.set([get_or_create_author(name) for name in author_names])
     except IntegrityError:

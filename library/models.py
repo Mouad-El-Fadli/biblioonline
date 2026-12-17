@@ -6,6 +6,8 @@ from django.templatetags.static import static
 from django.utils import timezone
 
 from .isbn import normalize_isbn, validate_isbn
+from .storage import private_book_storage
+from .validators import validate_book_pdf
 
 
 class Author(models.Model):
@@ -45,6 +47,11 @@ class Book(models.Model):
         PHYSICAL = "physical", "Livre physique"
         DIGITAL = "digital", "Ressource numérique"
 
+    class ReviewStatus(models.TextChoices):
+        PENDING = "pending", "En attente"
+        APPROVED = "approved", "Approuvé"
+        REJECTED = "rejected", "Refusé"
+
     title = models.CharField("Titre", max_length=255)
     description = models.TextField("Description", blank=True)
     isbn = models.CharField("ISBN", max_length=17, unique=True, null=True, blank=True, validators=[validate_isbn])
@@ -55,6 +62,13 @@ class Book(models.Model):
     )
     cover = models.ImageField("Couverture", upload_to="covers/", blank=True)
     cover_url = models.URLField("URL de la couverture", max_length=500, blank=True)
+    pdf_file = models.FileField(
+        "Fichier PDF",
+        upload_to="book_pdfs/",
+        storage=private_book_storage,
+        blank=True,
+        validators=[validate_book_pdf],
+    )
     quantity = models.PositiveIntegerField("Quantité totale", default=1)
     available_quantity = models.PositiveIntegerField("Quantité disponible", default=1)
     category = models.ForeignKey(
@@ -62,6 +76,31 @@ class Book(models.Model):
     )
     authors = models.ManyToManyField(Author, blank=True, related_name="books", verbose_name="Auteurs")
     preview_link = models.URLField("Lien d'aperçu", max_length=500, blank=True)
+    review_status = models.CharField(
+        "Statut de validation",
+        max_length=10,
+        choices=ReviewStatus.choices,
+        default=ReviewStatus.APPROVED,
+        db_index=True,
+    )
+    submitted_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="submitted_books",
+        verbose_name="Soumis par",
+    )
+    reviewed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="reviewed_books",
+        verbose_name="Validé par",
+    )
+    reviewed_at = models.DateTimeField("Date de validation", null=True, blank=True)
+    rejection_reason = models.TextField("Motif du refus", blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
