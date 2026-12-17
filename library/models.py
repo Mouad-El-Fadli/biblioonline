@@ -166,6 +166,7 @@ class Loan(models.Model):
     due_date = models.DateField("Date d'échéance")
     return_date = models.DateField("Date de retour", null=True, blank=True)
     status = models.CharField("Statut", max_length=10, choices=Status.choices, default=Status.ONGOING)
+    stock_released = models.BooleanField("Exemplaire remis en stock", default=False)
 
     objects = LoanQuerySet.as_manager()
 

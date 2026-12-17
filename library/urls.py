@@ -48,6 +48,7 @@ urlpatterns = [
     path("gestion/importer/<int:index>/", views.import_preview, name="import_preview"),
     # Espace lecteur
     path("mes-emprunts/", views.my_loans, name="my_loans"),
+    path("mes-emprunts/<int:pk>/retour/", views.my_loan_return, name="my_loan_return"),
     path("historique/", views.my_history, name="my_history"),
     path("mes-retards/", views.my_overdue, name="my_overdue"),
 ]

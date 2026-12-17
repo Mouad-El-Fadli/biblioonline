@@ -51,6 +51,7 @@ def book_queryset(*, include_unapproved=False):
 # ======================================================== pages publiques
 
 def home(request):
+    refresh_overdue_statuses()
     approved_books = Book.objects.filter(review_status=Book.ReviewStatus.APPROVED)
     context = {
         "recent_books": book_queryset().order_by("-created_at")[:4],
@@ -63,6 +64,7 @@ def home(request):
 
 def catalogue(request):
     """Catalogue : recherche, filtres et pagination (8 livres par page)."""
+    refresh_overdue_statuses()
     books = book_queryset()
     q = request.GET.get("q", "").strip()
     category = request.GET.get("category", "")
@@ -101,6 +103,7 @@ def catalogue(request):
 
 
 def book_detail(request, pk):
+    refresh_overdue_statuses()
     book = get_object_or_404(
         book_queryset(include_unapproved=is_admin(request.user)),
         pk=pk,
@@ -274,6 +277,7 @@ def admin_book_review_action(request, pk):
 
 @visitor_or_admin_required
 def reader_dashboard(request):
+    refresh_overdue_statuses()
     loans = Loan.objects.filter(user=request.user)
     active = loans.active().select_related("book").order_by("due_date")
     stats = [
@@ -470,6 +474,7 @@ def loan_list(request):
 
 @admin_required
 def return_list(request):
+    refresh_overdue_statuses()
     return _render_loans(request, Loan.objects.active(), template_name="library/return_list.html")
 
 
@@ -483,6 +488,7 @@ def overdue_list(request):
 
 @admin_required
 def loan_create(request):
+    refresh_overdue_statuses()
     form = LoanForm(request.POST or None, initial={"book": request.GET.get("book")})
     if request.method == "POST" and form.is_valid():
         try:
@@ -512,10 +518,11 @@ def loan_return(request, pk):
 
 # ======================================================== emprunts (lecteur)
 
-def _render_my_loans(request, loans, *, template_name):
+def _render_my_loans(request, loans, *, template_name, can_return=False):
+    refresh_overdue_statuses()
     context = {
         "page_obj": paginate(request, loans.select_related("book"), 10),
-        "show_user": False, "can_return": False,
+        "show_user": False, "can_return": can_return,
     }
     return render(request, template_name, context)
 
@@ -523,7 +530,7 @@ def _render_my_loans(request, loans, *, template_name):
 @visitor_or_admin_required
 def my_loans(request):
     loans = Loan.objects.filter(user=request.user).active().order_by("due_date")
-    return _render_my_loans(request, loans, template_name="library/my_loans.html")
+    return _render_my_loans(request, loans, template_name="library/my_loans.html", can_return=True)
 
 
 @visitor_or_admin_required
@@ -535,7 +542,20 @@ def my_history(request):
 @visitor_or_admin_required
 def my_overdue(request):
     loans = Loan.objects.filter(user=request.user).overdue().order_by("due_date")
-    return _render_my_loans(request, loans, template_name="library/my_overdue.html")
+    return _render_my_loans(request, loans, template_name="library/my_overdue.html", can_return=True)
+
+
+@visitor_or_admin_required
+@require_POST
+def my_loan_return(request, pk):
+    loan = get_object_or_404(Loan, pk=pk, user=request.user, return_date__isnull=True)
+    try:
+        loan = return_loan(loan.pk)
+    except LoanError as error:
+        messages.error(request, str(error))
+    else:
+        messages.success(request, f"Emprunt clôturé : « {loan.book.title} ».")
+    return redirect("my_loans")
 
 
 # ======================================================== importateur de livres

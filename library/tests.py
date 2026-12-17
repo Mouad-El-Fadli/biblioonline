@@ -45,6 +45,28 @@ class TemplateDocumentTests(TestCase):
                 for tag in forbidden_tags:
                     self.assertNotIn(tag, source)
 
+    def test_homepage_copy_is_marked_for_language_switching(self):
+        response = self.client.get(reverse("home"))
+
+        self.assertEqual(response.status_code, 200)
+        for key in (
+            "nav.login",
+            "nav.register",
+            "home.eyebrow",
+            "home.hero_title",
+            "home.description",
+            "home.browse",
+            "home.register",
+            "home.resources",
+            "home.authors",
+            "home.categories",
+            "home.latest_additions",
+            "home.view_all",
+            "home.empty_catalogue",
+        ):
+            with self.subTest(key=key):
+                self.assertContains(response, f'data-i18n="{key}"')
+
 
 class BaseTestCase(TestCase):
     def setUp(self):
@@ -135,6 +157,21 @@ class LoanRulesTests(BaseTestCase):
         self.assertEqual(refresh_overdue_statuses(), 1)
         loan.refresh_from_db()
         self.assertEqual(loan.status, Loan.Status.LATE)
+        self.assertTrue(loan.stock_released)
+        self.book.refresh_from_db()
+        self.assertEqual(self.book.available_quantity, 2)
+        self.assertEqual(refresh_overdue_statuses(), 0)
+        self.book.refresh_from_db()
+        self.assertEqual(self.book.available_quantity, 2)
+        next_loan = borrow_book(self.other_reader, self.book)
+        self.book.refresh_from_db()
+        self.assertEqual(self.book.available_quantity, 1)
+        return_loan(loan.pk)
+        self.book.refresh_from_db()
+        self.assertEqual(self.book.available_quantity, 1)
+        return_loan(next_loan.pk)
+        self.book.refresh_from_db()
+        self.assertEqual(self.book.available_quantity, 2)
 
     def test_returned_loan_is_never_overdue(self):
         loan = borrow_book(self.reader, self.book)
@@ -187,6 +224,34 @@ class PermissionTests(BaseTestCase):
         self.assertEqual(response.status_code, 403)
         loan.refresh_from_db()
         self.assertIsNone(loan.return_date)
+
+    def test_reader_can_close_own_loan_and_restore_stock(self):
+        loan = borrow_book(self.reader, self.book)
+        self.client.force_login(self.reader)
+
+        page = self.client.get(reverse("my_loans"))
+        self.assertContains(page, 'data-i18n="loan.cancel_action"')
+        response = self.client.post(reverse("my_loan_return", args=[loan.pk]))
+
+        self.assertRedirects(response, reverse("my_loans"))
+        loan.refresh_from_db()
+        self.book.refresh_from_db()
+        self.assertEqual(loan.status, Loan.Status.RETURNED)
+        self.assertIsNotNone(loan.return_date)
+        self.assertTrue(loan.stock_released)
+        self.assertEqual(self.book.available_quantity, 2)
+
+    def test_reader_cannot_close_another_readers_loan(self):
+        loan = borrow_book(self.other_reader, self.book)
+        self.client.force_login(self.reader)
+
+        response = self.client.post(reverse("my_loan_return", args=[loan.pk]))
+
+        self.assertEqual(response.status_code, 404)
+        loan.refresh_from_db()
+        self.book.refresh_from_db()
+        self.assertIsNone(loan.return_date)
+        self.assertEqual(self.book.available_quantity, 1)
 
     def test_librarian_can_submit_books_but_cannot_manage_library(self):
         self.client.force_login(self.librarian)
@@ -530,6 +595,27 @@ class CatalogueTests(BaseTestCase):
         self.assertContains(response, book.description)
         self.assertContains(response, book.publisher)
         self.assertContains(response, "Description")
+        self.assertContains(response, 'data-i18n="book.read_book"')
+        self.assertContains(response, 'data-i18n="book.read_here"')
+        self.assertContains(response, 'data-i18n="book.open_new_page"')
+        self.assertContains(response, 'data-i18n="book.no_digital_copy"')
+        self.assertContains(response, 'disabled aria-disabled="true"')
+
+    def test_catalogue_releases_expired_loan_to_stock(self):
+        loan = borrow_book(self.reader, self.book)
+        Loan.objects.filter(pk=loan.pk).update(
+            borrow_date=timezone.localdate() - timedelta(days=30),
+            due_date=timezone.localdate() - timedelta(days=1),
+        )
+
+        response = self.client.get(reverse("catalogue"))
+
+        self.assertEqual(response.status_code, 200)
+        loan.refresh_from_db()
+        self.book.refresh_from_db()
+        self.assertEqual(loan.status, Loan.Status.LATE)
+        self.assertTrue(loan.stock_released)
+        self.assertEqual(self.book.available_quantity, 2)
 
     def test_detail_page_offers_pdf_and_preview_read_options(self):
         book = Book.objects.get(title="Python volume 0")
@@ -541,8 +627,11 @@ class CatalogueTests(BaseTestCase):
         response = self.client.get(reverse("book_detail", args=[book.pk]))
 
         self.assertContains(response, "Options de lecture")
-        self.assertContains(response, "Lire le PDF")
-        self.assertContains(response, "Aperçu en ligne")
+        self.assertContains(response, "Lire le livre")
+        self.assertContains(response, "Lire dans cette page")
+        self.assertContains(response, "Ouvrir dans une nouvelle page")
+        self.assertContains(response, "Ouvrir l’aperçu dans une nouvelle page")
+        self.assertContains(response, "data-open-book-reader")
 
     def test_catalogue_uses_category_chips_without_category_cards(self):
         response = self.client.get(reverse("catalogue"))

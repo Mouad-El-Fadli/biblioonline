@@ -115,6 +115,8 @@ h1 { font-size: 2rem; } a { color: var(--forest); }
 .detail-cover { width: 100%; max-width: 280px; border-radius: 12px; box-shadow: var(--shadow); aspect-ratio: 2 / 3; object-fit: cover; background: var(--gray); }
 .detail-list dt { color: var(--muted); font-weight: 500; }
 .book-read-options { padding-top: .25rem; }
+.book-read-options-panel { border: 1px solid var(--gray); border-radius: 12px; background: var(--white); }
+.book-inline-reader iframe { display: block; width: 100%; min-height: 70vh; border: 1px solid var(--gray); border-radius: 8px; }
 .import-card { display: flex; gap: 1rem; padding: 1rem; }
 .import-cover { width: 90px; height: 135px; object-fit: cover; border-radius: 8px; background: var(--gray); flex-shrink: 0; }
 .import-body { display: flex; flex-direction: column; min-width: 0; }
@@ -241,6 +243,7 @@ html[dir="rtl"] .auth-back { right: auto; left: 2rem; }
 @media (max-width: 991.98px) {
   html[dir="rtl"] .sidebar { transform: translateX(100%); }
   html[dir="rtl"] .sidebar.open { transform: none; }
+  html[dir="rtl"] .app-auth .main { margin-right: 0; }
 }
 
 @media (max-width: 575.98px) {

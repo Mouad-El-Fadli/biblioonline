@@ -7,6 +7,8 @@ const translations = {
     "nav.overdue": "Overdue",
     "nav.profile": "Profile",
     "nav.logout": "Log out",
+    "nav.login": "Sign in",
+    "nav.register": "Sign up",
     "role.reader": "Reader",
     "menu.label": "Menu",
     "account.label": "Account",
@@ -14,6 +16,17 @@ const translations = {
     "search.label": "Search",
     "language.label": "Language",
     greeting: "Hello",
+    "home.eyebrow": "Digital library",
+    "home.hero_title": "Welcome to BIBLIO",
+    "home.description": "Browse the catalogue, track your loans, and find all the library's resources in one place.",
+    "home.browse": "Explore the catalogue",
+    "home.register": "Create an account",
+    "home.resources": "Resources",
+    "home.authors": "Authors",
+    "home.categories": "Categories",
+    "home.latest_additions": "Latest additions",
+    "home.view_all": "View all →",
+    "home.empty_catalogue": "The catalogue is empty for now.",
     "dashboard.next_return": "Next return:",
     "dashboard.before": "due",
     "dashboard.no_loans": "You have no active loans.",
@@ -31,6 +44,7 @@ const translations = {
     "loan.returned": "Returned",
     "loan.overdue": "Overdue",
     "loan.ongoing": "Active",
+    "loan.cancel_action": "Cancel loan",
     "loan.empty": "No loans yet.",
     "book.available": "Available",
     "book.borrowed": "Borrowed",
@@ -44,6 +58,14 @@ const translations = {
     "book.description": "Description",
     "book.preview": "Preview",
     "book.read_options": "Reading options",
+    "book.read_book": "Read this book",
+    "book.read_here": "Read on this page",
+    "book.open_new_page": "Open in a new page",
+    "book.open_preview": "Open preview in a new page",
+    "book.close_reader": "Close reader",
+    "book.reader_title": "Book reader",
+    "book.no_digital_copy": "No digital copy is available for this book.",
+    "book.read_unavailable": "Digital reading is not available for this account.",
     "book.read_pdf": "Read PDF",
     "book.login_to_read_pdf": "Sign in to read PDF",
     "book.already_borrowed": "Already borrowed; return by",
@@ -108,7 +130,8 @@ const translations = {
     "title.history": "History · BIBLIO",
     "title.overdue": "Overdue · BIBLIO",
     "title.profile": "My profile · BIBLIO",
-    "title.password_change": "Change password · BIBLIO"
+    "title.password_change": "Change password · BIBLIO",
+    "title.home": "Home · BIBLIO"
   },
   ar: {
     "nav.dashboard": "لوحة التحكم",
@@ -118,6 +141,8 @@ const translations = {
     "nav.overdue": "متأخراتي",
     "nav.profile": "الملف الشخصي",
     "nav.logout": "تسجيل الخروج",
+    "nav.login": "تسجيل الدخول",
+    "nav.register": "إنشاء حساب",
     "role.reader": "قارئ",
     "menu.label": "القائمة",
     "account.label": "الحساب",
@@ -125,6 +150,17 @@ const translations = {
     "search.label": "بحث",
     "language.label": "اللغة",
     greeting: "مرحبًا",
+    "home.eyebrow": "مكتبة رقمية",
+    "home.hero_title": "مرحبًا بكم في BIBLIO",
+    "home.description": "تصفحوا الفهرس، وتابعوا إعاراتكم، واكتشفوا جميع موارد المكتبة في مكان واحد.",
+    "home.browse": "استكشفوا الفهرس",
+    "home.register": "إنشاء حساب",
+    "home.resources": "الموارد",
+    "home.authors": "المؤلفون",
+    "home.categories": "التصنيفات",
+    "home.latest_additions": "أحدث الإضافات",
+    "home.view_all": "عرض الكل ←",
+    "home.empty_catalogue": "الفهرس فارغ حاليًا.",
     "dashboard.next_return": "موعد الإرجاع التالي:",
     "dashboard.before": "قبل",
     "dashboard.no_loans": "ليس لديك أي استعارات حالية.",
@@ -142,6 +178,7 @@ const translations = {
     "loan.returned": "تم الإرجاع",
     "loan.overdue": "متأخر",
     "loan.ongoing": "قيد الإعارة",
+    "loan.cancel_action": "إلغاء الإعارة",
     "loan.empty": "لا توجد إعارات.",
     "book.available": "متاح",
     "book.borrowed": "مُعار",
@@ -155,6 +192,14 @@ const translations = {
     "book.description": "الوصف",
     "book.preview": "معاينة",
     "book.read_options": "خيارات القراءة",
+    "book.read_book": "اقرأ هذا الكتاب",
+    "book.read_here": "اقرأ في هذه الصفحة",
+    "book.open_new_page": "افتح في صفحة جديدة",
+    "book.open_preview": "افتح المعاينة في صفحة جديدة",
+    "book.close_reader": "إغلاق القارئ",
+    "book.reader_title": "قارئ الكتاب",
+    "book.no_digital_copy": "لا تتوفر نسخة رقمية من هذا الكتاب.",
+    "book.read_unavailable": "القراءة الرقمية غير متاحة لهذا الحساب.",
     "book.read_pdf": "قراءة PDF",
     "book.login_to_read_pdf": "سجل الدخول لقراءة PDF",
     "book.already_borrowed": "مستعار بالفعل؛ يجب إرجاعه قبل",
@@ -219,7 +264,8 @@ const translations = {
     "title.history": "السجل · BIBLIO",
     "title.overdue": "الإعارات المتأخرة · BIBLIO",
     "title.profile": "ملفي الشخصي · BIBLIO",
-    "title.password_change": "تغيير كلمة المرور · BIBLIO"
+    "title.password_change": "تغيير كلمة المرور · BIBLIO",
+    "title.home": "الرئيسية · BIBLIO"
   }
 };
 
@@ -285,10 +331,54 @@ document.addEventListener("DOMContentLoaded", () => {
   if (toggle && sidebar) toggle.addEventListener("click", () => setOpen(!sidebar.classList.contains("open")));
   if (backdrop) backdrop.addEventListener("click", () => setOpen(false));
 
+  document.querySelectorAll("[data-toggle-read-options]").forEach((button) => {
+    const panel = document.getElementById(button.getAttribute("aria-controls"));
+    if (!panel) return;
+
+    button.addEventListener("click", () => {
+      const open = panel.hidden;
+      panel.hidden = !open;
+      button.setAttribute("aria-expanded", String(open));
+      if (!open) {
+        panel.querySelectorAll("[data-book-reader]").forEach((reader) => {
+          reader.hidden = true;
+          const frame = reader.querySelector("iframe");
+          if (frame) frame.src = "about:blank";
+        });
+      }
+    });
+  });
+
+  document.querySelectorAll("[data-open-book-reader]").forEach((button) => {
+    const reader = document.getElementById(button.dataset.readerTarget);
+    if (!reader) return;
+    const frame = reader.querySelector("iframe");
+    if (!frame) return;
+
+    button.addEventListener("click", () => {
+      frame.src = button.dataset.readerUrl;
+      reader.hidden = false;
+      reader.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  });
+
+  document.querySelectorAll("[data-close-book-reader]").forEach((button) => {
+    const reader = document.getElementById(button.dataset.closeBookReader);
+    if (!reader) return;
+    const frame = reader.querySelector("iframe");
+    if (!frame) return;
+
+    button.addEventListener("click", () => {
+      reader.hidden = true;
+      frame.src = "about:blank";
+    });
+  });
+
   const languageButtons = document.querySelectorAll("[data-language]");
   if (languageButtons.length) {
     const defaultTitle = document.title;
     const pageTitleKeys = {
+      "/": "title.home",
       "/tableau-de-bord/lecteur/": "title.dashboard",
       "/catalogue/": "title.catalogue",
       "/mes-emprunts/": "title.loans",

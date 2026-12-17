@@ -2,6 +2,7 @@
 from datetime import timedelta
 
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
 
 from ..models import Book, Loan
@@ -24,6 +25,7 @@ def borrow_book(user, book, days=DEFAULT_LOAN_DAYS):
         raise LoanError("Cet adhérent ne peut pas emprunter de livre.")
     if isinstance(days, bool) or not isinstance(days, int) or not 1 <= days <= 60:
         raise LoanError("La durée du prêt doit être comprise entre 1 et 60 jours.")
+    refresh_overdue_statuses()
     try:
         book = Book.objects.select_for_update().get(pk=book.pk)
     except Book.DoesNotExist:
@@ -55,16 +57,37 @@ def return_loan(loan_id):
     if loan.return_date is not None:
         raise LoanError("Ce livre a déjà été retourné.")
 
+    book = Book.objects.select_for_update().get(pk=loan.book_id)
+    if not loan.stock_released:
+        book.available_quantity = min(book.available_quantity + 1, book.quantity)
+        book.save(update_fields=["available_quantity"])
+
     loan.return_date = timezone.localdate()
     loan.status = Loan.Status.RETURNED
-    loan.save(update_fields=["return_date", "status"])
-
-    book = Book.objects.select_for_update().get(pk=loan.book_id)
-    book.available_quantity = min(book.available_quantity + 1, book.quantity)
-    book.save(update_fields=["available_quantity"])
+    loan.stock_released = True
+    loan.save(update_fields=["return_date", "status", "stock_released"])
     return loan
 
 
+@transaction.atomic
 def refresh_overdue_statuses():
-    """Passe en "En retard" les prêts dont l'échéance est dépassée. Retourne leur nombre."""
-    return Loan.objects.overdue().filter(status=Loan.Status.ONGOING).update(status=Loan.Status.LATE)
+    """Mark expired loans late and release their copies to stock once."""
+    overdue_loans = Loan.objects.select_for_update().overdue().filter(
+        Q(status=Loan.Status.ONGOING) | Q(stock_released=False)
+    )
+    newly_overdue = 0
+    for loan in overdue_loans:
+        update_fields = []
+        if loan.status != Loan.Status.LATE:
+            loan.status = Loan.Status.LATE
+            update_fields.append("status")
+            newly_overdue += 1
+        if not loan.stock_released:
+            book = Book.objects.select_for_update().get(pk=loan.book_id)
+            book.available_quantity = min(book.available_quantity + 1, book.quantity)
+            book.save(update_fields=["available_quantity"])
+            loan.stock_released = True
+            update_fields.append("stock_released")
+        if update_fields:
+            loan.save(update_fields=update_fields)
+    return newly_overdue

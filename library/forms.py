@@ -133,7 +133,7 @@ class BookForm(BootstrapFormMixin, forms.ModelForm):
         if quantity < 1:
             raise forms.ValidationError("La quantité doit être d'au moins 1.")
         if self.instance.pk:
-            borrowed = self.instance.loans.active().count()
+            borrowed = self.instance.loans.active().filter(stock_released=False).count()
             if quantity < borrowed:
                 raise forms.ValidationError(
                     f"{borrowed} exemplaire(s) sont actuellement empruntés : la quantité ne peut pas être inférieure."
@@ -155,7 +155,7 @@ class BookForm(BootstrapFormMixin, forms.ModelForm):
     def _post_clean(self):
         # Recalcule available_quantity avant Book.clean() pour permettre la baisse de quantité.
         if not self.errors:
-            borrowed = self.instance.loans.active().count() if self.instance.pk else 0
+            borrowed = self.instance.loans.active().filter(stock_released=False).count() if self.instance.pk else 0
             quantity = self.cleaned_data.get("quantity")
             if quantity is not None and quantity >= borrowed:
                 self.instance.available_quantity = quantity - borrowed
@@ -164,13 +164,13 @@ class BookForm(BootstrapFormMixin, forms.ModelForm):
     def save(self, commit=True):
         book = super().save(commit=False)
         if not commit:
-            borrowed = book.loans.active().count() if book.pk else 0
+            borrowed = book.loans.active().filter(stock_released=False).count() if book.pk else 0
             book.available_quantity = book.quantity - borrowed
             return book
         with transaction.atomic():
             if book.pk:
                 locked = Book.objects.select_for_update().get(pk=book.pk)
-                borrowed = locked.loans.active().count()
+                borrowed = locked.loans.active().filter(stock_released=False).count()
                 if book.quantity < borrowed:
                     raise ValidationError(
                         f"{borrowed} exemplaire(s) sont actuellement empruntés : la quantité ne peut pas être inférieure."

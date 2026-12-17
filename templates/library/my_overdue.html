@@ -117,7 +117,7 @@
   <li class="nav-item"><a class="nav-link active" href="{% url 'my_overdue' %}" data-i18n="loans.tab_overdue">En retard</a></li>
 </ul>
 <div class="card-soft p-3">
-  {% with loans=page_obj show_user=False can_return=False %}
+  {% with loans=page_obj show_user=False %}
 <div class="table-responsive">
   <table class="table table-biblio align-middle mb-0">
     <thead>
@@ -141,9 +141,8 @@
         {% if can_return %}
         <td class="text-end">
           {% if not loan.return_date %}
-          <form method="post" action="{% url 'loan_return' loan.pk %}">{% csrf_token %}
-            <input type="hidden" name="next" value="{{ request.get_full_path }}">
-            <button class="btn btn-sm btn-outline-biblio">Enregistrer le retour</button>
+          <form method="post" action="{% url 'my_loan_return' loan.pk %}">{% csrf_token %}
+            <button class="btn btn-sm btn-outline-biblio" data-i18n="loan.cancel_action">Annuler l’emprunt</button>
           </form>
           {% endif %}
         </td>
@@ -183,6 +182,6 @@
 </div>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-<script src="{% static 'js/biblio.js' %}"></script>
+<script src="{% static 'js/biblio.js' %}?v=3"></script>
 </body>
 </html>

@@ -89,9 +89,9 @@
       <button type="button" data-language="en" aria-pressed="false">EN</button>
       <button type="button" data-language="ar" aria-pressed="false">AR</button>
     </div>
-      <a href="{% url 'catalogue' %}" class="text-decoration-none text-forest">Catalogue</a>
-      <a href="{% url 'login' %}" class="btn btn-outline-biblio btn-sm">Connexion</a>
-      <a href="{% url 'register' %}" class="btn btn-biblio btn-sm">Inscription</a>
+      <a href="{% url 'catalogue' %}" class="text-decoration-none text-forest" data-i18n="nav.catalogue">Catalogue</a>
+      <a href="{% url 'login' %}" class="btn btn-outline-biblio btn-sm" data-i18n="nav.login">Connexion</a>
+      <a href="{% url 'register' %}" class="btn btn-biblio btn-sm" data-i18n="nav.register">Inscription</a>
     </nav>
   </header>
   {% endif %}
@@ -107,22 +107,22 @@
     
 <section class="hero card-soft">
   <div>
-    <p class="eyebrow">Bibliothèque numérique</p>
-    <h1>Bienvenue sur BIBLIO</h1>
-    <p class="lead">Parcourez le catalogue, suivez vos emprunts et retrouvez toutes les ressources de la bibliothèque au même endroit.</p>
+    <p class="eyebrow" data-i18n="home.eyebrow">Bibliothèque numérique</p>
+    <h1 data-i18n="home.hero_title">Bienvenue sur BIBLIO</h1>
+    <p class="lead" data-i18n="home.description">Parcourez le catalogue, suivez vos emprunts et retrouvez toutes les ressources de la bibliothèque au même endroit.</p>
     <div class="d-flex flex-wrap gap-2">
-      <a href="{% url 'catalogue' %}" class="btn btn-biblio btn-lg">Explorer le catalogue</a>
-      {% if not user.is_authenticated %}<a href="{% url 'register' %}" class="btn btn-outline-biblio btn-lg">Créer un compte</a>{% endif %}
+      <a href="{% url 'catalogue' %}" class="btn btn-biblio btn-lg" data-i18n="home.browse">Explorer le catalogue</a>
+      {% if not user.is_authenticated %}<a href="{% url 'register' %}" class="btn btn-outline-biblio btn-lg" data-i18n="home.register">Créer un compte</a>{% endif %}
     </div>
   </div>
   <div class="hero-stats">
-    <div><strong>{{ total_books }}</strong><span>Ressources</span></div>
-    <div><strong>{{ total_authors }}</strong><span>Auteurs</span></div>
-    <div><strong>{{ total_categories }}</strong><span>Catégories</span></div>
+    <div><strong>{{ total_books }}</strong><span data-i18n="home.resources">Ressources</span></div>
+    <div><strong>{{ total_authors }}</strong><span data-i18n="home.authors">Auteurs</span></div>
+    <div><strong>{{ total_categories }}</strong><span data-i18n="home.categories">Catégories</span></div>
   </div>
 </section>
 
-<div class="page-header mt-4"><h2>Derniers ajouts</h2><a href="{% url 'catalogue' %}" class="text-forest">Tout voir →</a></div>
+<div class="page-header mt-4"><h2 data-i18n="home.latest_additions">Derniers ajouts</h2><a href="{% url 'catalogue' %}" class="text-forest" data-i18n="home.view_all">Tout voir →</a></div>
 <div class="row g-3">
   {% for book in recent_books %}<div class="col-6 col-md-3">
   <a href="{% url 'book_detail' book.pk %}" class="book-card-link" aria-label="Voir les informations de {{ book.title }}">
@@ -139,13 +139,13 @@
   </div>
   </a>
 </div>
-  {% empty %}<p class="text-muted">Le catalogue est vide pour le moment.</p>{% endfor %}
+  {% empty %}<p class="text-muted" data-i18n="home.empty_catalogue">Le catalogue est vide pour le moment.</p>{% endfor %}
 </div>
 
   </main>
 </div>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-<script src="{% static 'js/biblio.js' %}"></script>
+<script src="{% static 'js/biblio.js' %}?v=2"></script>
 </body>
 </html>
